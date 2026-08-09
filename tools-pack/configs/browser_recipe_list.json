@@ -1,0 +1,16 @@
+{
+  "name": "browser_recipe_list",
+  "description": "List installed browser recipes — deterministic, pre-recorded click paths for specific website forms (SaaS data entry). Returns each recipe's id, required inputs, and key column. Call this first to pick a recipe_id.",
+  "category": "Browser",
+  "version": "1.0.0",
+  "enabled": true,
+  "implementation": "tools_pack_impl.browser_recipes.BrowserRecipeList",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "_worker_context": {"type": "object", "description": "Injected by agent"}
+    }
+  },
+  "outputSchema": {"type": "object", "properties": {"recipes": {"type": "array"}}},
+  "metadata": {"author": "B-Pulse", "category": "Browser", "tags": ["browser", "recipe", "data-entry", "playwright"]}
+}

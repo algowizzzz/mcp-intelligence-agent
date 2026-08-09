@@ -1,0 +1,158 @@
+{% extends "layout.html" %}
+{% block title %}Review recording — {{ product }}{% endblock %}
+
+{% block body %}
+<div class="page-head">
+  <div><h1>Check what we recorded</h1>
+    <div class="sub">Nothing is published until you say so. Read the steps as if you
+      were explaining them to a colleague.</div></div>
+</div>
+
+{% if error %}
+<div class="notice n-bad"><span class="dot" style="background:var(--bad)"></span>
+  <span>{{ error }}</span></div>
+{% endif %}
+
+{% if p.no_success_check %}
+<div class="notice n-warn"><span class="dot" style="background:var(--warn)"></span>
+  <span><strong>We couldn't find a confirmation message on this site.</strong>
+    That means this automation will report a record as entered as soon as it clicks
+    submit — even if the system quietly rejects it. The proof screenshot will still
+    show you what happened, so check a few of those on the first real run.</span></div>
+{% endif %}
+
+<form method="post" action="/assistant/review/{{ draft_id }}/publish"
+      enctype="multipart/form-data">
+<div class="grid g2">
+  <div class="stack">
+    <div class="card">
+      <div class="card-title"><h2>The steps</h2>
+        <span class="t-mut" style="font-size:12.5px">{{ p.readable|length }} step(s)</span></div>
+      <div class="card-pad" style="padding-bottom:6px">
+        <p style="color:var(--ink-3); font-size:12.5px; margin:0">
+          Pick the step that <strong>submits</strong>. Everything before it is filling
+          the form; a practice run stops right there.</p>
+      </div>
+      <table>
+        <thead><tr><th style="width:44px"></th><th>What happens</th>
+          <th style="width:88px">Submits</th></tr></thead>
+        <tbody>
+        {% for st in p.readable %}
+        <tr>
+          <td class="t-mut">{{ loop.index }}</td>
+          <td>{{ st.text }}</td>
+          <td style="text-align:center">
+            <input type="radio" name="submit_index" value="{{ st.index }}"
+                   {% if st.submit %}checked{% endif %}></td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><h2>The columns it will need</h2></div>
+      <div class="card-pad" style="padding-bottom:6px">
+        <p style="color:var(--ink-3); font-size:12.5px; margin:0">
+          Every value you typed became an input, so this works for a whole spreadsheet
+          rather than the one record you recorded. Rename them to match your file's
+          column headings.</p>
+      </div>
+      {% if p.inputs %}
+      <table>
+        <thead><tr><th>Column name</th><th>Label shown to people</th>
+          <th style="width:130px">You recorded</th></tr></thead>
+        <tbody>
+        {% for f in p.inputs %}
+        <tr>
+          <td><input type="text" name="input_name_{{ loop.index0 }}" value="{{ f.name }}"></td>
+          <td><input type="text" name="input_label_{{ loop.index0 }}" value="{{ f.label }}"></td>
+          <td class="t-mut">{{ f.example }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      <div class="card-pad" style="border-top:1px solid var(--line)">
+        <p style="color:var(--ink-3); font-size:12.5px; margin:0">
+          The first column identifies each record. It's what lets a stopped run resume
+          without entering anything twice.</p>
+      </div>
+      {% else %}
+      <div class="empty"><h3>No values captured</h3>
+        <p>Nothing was typed in, so this would do the same thing every run.</p></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card-title"><h2>Name it</h2></div>
+      <div class="card-pad">
+        <label class="field"><span>Name</span>
+          <input type="text" name="name" required
+                 value="{{ prefill.name if prefill else '' }}"
+                 placeholder="Create invoice"></label>
+        <label class="field"><span>What it does
+            <span class="hint">— one sentence, for the catalogue</span></span>
+          <input type="text" name="summary"
+                 value="{{ prefill.summary if prefill else '' }}"
+                 placeholder="Raise a new invoice from a spreadsheet of billing lines."></label>
+        <label class="field"><span>Category</span>
+          <select name="category">
+            {% for c in categories %}
+            <option value="{{ c }}"
+              {% if prefill and prefill.category == c %}selected{% endif %}>{{ c }}</option>
+            {% endfor %}
+          </select></label>
+        <label class="field"><span>System</span>
+          <input type="text" name="target_system"
+                 value="{{ prefill.target_system if prefill else '' }}"
+                 placeholder="Acme Billing"></label>
+        <label class="field"><span>Sample file
+            <span class="hint">— optional; a few real rows others can try it with</span></span>
+          <input type="file" name="sample_file" accept=".csv,text/csv"></label>
+        <label class="field">
+          <span>Minutes this takes by hand
+            <span class="hint">— used to work out time saved</span></span>
+          <input type="text" name="minutes_saved"
+                 value="{{ prefill.minutes_saved if prefill else 4 }}"></label>
+        <button class="btn btn-primary" type="submit" style="width:100%; justify-content:center">
+          Publish automation</button>
+      </div>
+    </div>
+
+    <div class="card card-pad">
+      <h3 style="margin-bottom:8px">Starts from</h3>
+      <p class="t-mut" style="font-size:12.5px; word-break:break-all; margin:0">
+        {{ p.entry_url }}</p>
+      <p style="color:var(--ink-3); font-size:12.5px; margin:10px 0 0">
+        Every run goes here first, so it never depends on where the browser was left.
+      </p>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><h2>The recipe we generated</h2>
+        <a class="btn btn-sm" href="/assistant/review/{{ draft_id }}/recipe.yaml">Download</a>
+      </div>
+      <div class="card-pad" style="padding-bottom:6px">
+        <p style="color:var(--ink-3); font-size:12.5px; margin:0">
+          This is exactly what will run. If something is wrong, download it, correct
+          it, and upload it from <a href="/assistant">Teach an automation</a> instead
+          of publishing this.</p>
+      </div>
+      <pre style="margin:0; padding:14px 16px; overflow-x:auto; font-size:12px;
+                  line-height:1.55; border-top:1px solid var(--line);
+                  max-height:320px; overflow-y:auto">{{ recipe_yaml }}</pre>
+    </div>
+
+    {% if prefill %}
+    <div class="notice n-info" style="margin:0">
+      <span class="dot" style="background:var(--accent)"></span>
+      <span>This will publish <strong>{{ prefill.name }}</strong> as version
+        {{ prefill.version + 1 }}. The previous version stays on the record.</span>
+    </div>
+    {% endif %}
+  </div>
+</div>
+</form>
+{% endblock %}

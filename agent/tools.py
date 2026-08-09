@@ -165,6 +165,13 @@ _TOOL_TIMEOUTS: dict = {
     # Python execution can involve computation-heavy analytics
     'python_execute':         120.0,
     'python_run_script':      120.0,
+    # REQ-19 browser recipes: a single-record run drives a whole form in a real
+    # browser, so the 30s default will time out mid-submit. Batch/status calls
+    # return immediately (batch work happens in browser-node, not in this call).
+    'browser_recipe_run':     180.0,
+    'browser_recipe_run_batch': 60.0,
+    'browser_batch_status':     30.0,
+    'browser_recipe_list':      30.0,
 }
 
 # Tools that return large HTML content — strip html field, set _chart_ready flag instead

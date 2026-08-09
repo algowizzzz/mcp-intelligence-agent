@@ -1,0 +1,208 @@
+{% extends "layout.html" %}
+{% block title %}Teach a new automation — {{ product }}{% endblock %}
+
+{% block body %}
+<div class="page-head">
+  <div><h1>Build an automation</h1>
+    <div class="sub">Describe it and watch it work, or do the job once while we
+      record.</div></div>
+</div>
+
+<div class="tabs">
+  <a href="/assistant?tab=chat"   class="{{ 'on' if tab=='chat' }}">Build with chat</a>
+  <a href="/assistant?tab=record" class="{{ 'on' if tab=='record' }}">Build with recording</a>
+</div>
+
+{% if error %}
+<div class="notice n-bad"><span class="dot" style="background:var(--bad)"></span>
+  <span>{{ error }}</span></div>
+{% endif %}
+
+{% if not (node.browser and node.browser.connected) %}
+<div class="notice n-warn"><span class="dot" style="background:var(--warn)"></span>
+  <span><strong>Data Entry Browser isn't open.</strong> Open it from your desktop
+    shortcut and sign in to the system you want to automate, then refresh.</span></div>
+{% endif %}
+
+{% if tab == 'chat' %}
+{# ── Build with chat ─────────────────────────────────────────────────────── #}
+<div class="grid g2">
+  <div class="card">
+    <div class="card-title"><h2>Describe what you want done</h2>
+      {% if assistant_ready %}<span class="badge b-good">{{ assistant_model }}</span>
+      {% else %}<span class="badge b-mut">No model configured</span>{% endif %}</div>
+    <div class="card-pad">
+      <p style="color:var(--ink-2); font-size:13.5px; margin-top:0">
+        For one-off jobs nobody has recorded. It looks at the page, decides the next
+        step, and shows you every one as it happens.
+      </p>
+      <form method="post" action="/assistant/chat">
+        <label class="field"><span>Start from
+            <span class="hint">— the page it should open first</span></span>
+          <input type="text" name="url" required
+                 value="http://127.0.0.1:8900/invoices"
+                 placeholder="https://billing.company.com"></label>
+        <label class="field"><span>What do you want it to do?</span>
+          <textarea name="goal" rows="4" required
+                    placeholder="Find the invoice for CUS-1001 and tell me the amount and due date."></textarea></label>
+        <button class="btn btn-primary" type="submit"
+                {% if not assistant_ready or not (node.browser and node.browser.connected) %}disabled{% endif %}>
+          Start</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card card-pad">
+      <h3 style="margin-bottom:8px">When to use this, and when not to</h3>
+      <p style="color:var(--ink-2); font-size:13.5px">
+        Use it for a <strong>one-off</strong> — read something, check something,
+        fill one form on a page nobody has mapped.
+      </p>
+      <p style="color:var(--ink-2); font-size:13.5px; margin-bottom:0">
+        For anything you do repeatedly, <a href="/assistant?tab=record">record it</a>
+        instead. A recorded automation is exact, costs nothing to run, works the same
+        way every time, and has a named author — which is what your auditors ask about.
+      </p>
+    </div>
+    <div class="card card-pad">
+      <h3 style="margin-bottom:8px">What it can reach</h3>
+      <p style="color:var(--ink-3); font-size:13px; margin:0">
+        It drives <strong>your</strong> Data Entry Browser, so it can reach anything
+        that browser is signed in to. Read your instruction back before you start it.
+        Every task is written to the audit log with your name on it.
+      </p>
+    </div>
+    <div class="card card-pad">
+      <h3 style="margin-bottom:8px">Its limits, on purpose</h3>
+      <ul style="color:var(--ink-3); font-size:13px; padding-left:18px; margin:0">
+        <li style="margin-bottom:6px">It never repeats an action that already worked
+          — that is how an agent creates a duplicate record.</li>
+        <li style="margin-bottom:6px">It stops after 25 steps, or sooner if it starts
+          going in circles.</li>
+        <li>If it can't do the job it says so, rather than claiming it did.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+{% else %}
+{# ── Build with recording ────────────────────────────────────────────────── #}
+<div class="grid g2">
+  <div class="card">
+    <div class="card-title"><h2>Record it</h2><span class="badge b-good">Ready</span></div>
+    <div class="card-pad">
+      <p style="color:var(--ink-3); font-size:13px">
+        We'll open the page, you fill the form in once exactly as you normally would,
+        and then you press stop. Nothing is saved until you've reviewed it.
+      </p>
+      <form method="post" action="/assistant/record">
+        <label class="field">
+          <span>Which page do you start from?
+            <span class="hint">— the address of the form you fill in</span></span>
+          <input type="text" name="url" required
+                 placeholder="https://billing.company.com/invoices/new"
+                 value="http://127.0.0.1:8900/invoices/new"></label>
+        <label class="field">
+          <span>Is this one of the automations already in the catalogue?
+            <span class="hint">— optional</span></span>
+          <select name="automation_id">
+            <option value="">No — this is something new</option>
+            {% for u in unbuilt %}
+            <option value="{{ u.id }}">{{ u.category }} · {{ u.name }}
+              ({{ u.target_system }})</option>
+            {% endfor %}
+          </select></label>
+        <button class="btn btn-primary" type="submit"
+                {% if not (node.browser and node.browser.connected) %}disabled{% endif %}>
+          Start recording</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card-title"><h2>Or upload a recipe</h2>
+        <span class="badge">For developers</span></div>
+      <div class="card-pad">
+        <p style="color:var(--ink-2); font-size:13.5px; margin-top:0">
+          If you already know the steps, write them as YAML and skip the recording.
+          It's checked against the same rules a recorded one is, so a missing submit
+          step or an unknown field is rejected here rather than mid-run.
+        </p>
+        <form method="post" action="/assistant/upload" enctype="multipart/form-data">
+          <label class="field"><span>Recipe file
+              <span class="hint">— a .yaml file</span></span>
+            <input type="file" name="file" accept=".yaml,.yml,text/yaml"></label>
+          <label class="field"><span>Or paste it here</span>
+            <textarea name="pasted" rows="6" placeholder="id: create_invoice
+entry_url: https://…
+key: invoice_ref
+inputs:
+  - name: invoice_ref
+steps:
+  - goto: '{{ '{{ entry_url }}' }}'"></textarea></label>
+          <label class="field"><span>Sample file
+              <span class="hint">— a few real-looking rows, so anyone can try it</span></span>
+            <input type="file" name="sample_file" accept=".csv,text/csv"></label>
+          <label class="field"><span>Replaces
+              <span class="hint">— leave blank to create a new automation</span></span>
+            <select name="automation_id">
+              <option value="">Create a new automation</option>
+              {% for u in unbuilt %}
+              <option value="{{ u.id }}">{{ u.name }} — {{ u.target_system }}</option>
+              {% endfor %}
+            </select></label>
+          <button class="btn btn-primary" type="submit">Check and publish</button>
+        </form>
+        <p style="color:var(--ink-3); font-size:12.5px; margin-bottom:0">
+          Publishing an automation that already exists adds a new version. The old
+          one is kept and stays downloadable.
+        </p>
+      </div>
+    </div>
+
+    <div class="card card-pad">
+      <h3 style="margin-bottom:8px">Why recording, and not an AI that guesses?</h3>
+      <p style="color:var(--ink-2); font-size:13.5px">
+        Because you showing us beats a model inferring. A recorded automation is exact,
+        costs nothing to run, works the same way every time, and has a named person who
+        authored it — which is what your auditors will ask about.
+      </p>
+      <p style="color:var(--ink-2); font-size:13.5px; margin:0">
+        Tools that call a model on every single run are slower, cost more each time, and
+        can quietly do something you didn't intend.
+      </p>
+    </div>
+
+    <div class="card card-pad">
+      <h3 style="margin-bottom:8px">What we capture</h3>
+      <p style="color:var(--ink-3); font-size:13px; margin:0">
+        The fields you type into, the things you click, the options you choose, and the
+        pop-ups you confirm. Values you type become <em>inputs</em>, so the automation
+        works for every row of your spreadsheet — not just the one you recorded.
+      </p>
+    </div>
+  </div>
+</div>
+
+{% if drafts %}
+<div class="card" style="margin-top:18px">
+  <div class="card-title"><h2>Recordings waiting for review</h2></div>
+  <table><tbody>
+    {% for d in drafts %}
+    <tr>
+      <td>Recorded {{ d.created_at[:16].replace('T',' ') }}</td>
+      <td style="width:200px"><a href="/assistant/review/{{ d.id }}">Review and publish</a></td>
+      <td style="width:90px">
+        <form method="post" action="/assistant/drafts/{{ d.id }}/delete">
+          <button class="btn btn-sm btn-danger" type="submit">Discard</button></form></td>
+    </tr>
+    {% endfor %}
+  </tbody></table>
+</div>
+{% endif %}
+
+{% endif %}
+
+{% endblock %}

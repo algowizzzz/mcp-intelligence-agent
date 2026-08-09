@@ -95,3 +95,19 @@ download_bmo_excel.py
 stats_calculator.py
 BMO_Q4_2025_Summary.xlsx
 .env.production
+
+# Understudy runtime state — regenerated, never source
+# The databases and evidence screenshots ARE the product's records, but they are
+# per-machine: browser-node holds credentials encrypted to the local machine key,
+# and the platform database is that install's own history. Neither belongs in git.
+browser-node/data/
+platform/data/
+.acme-data-entry-profile/
+
+# Recipes written by the test suites, not part of the product
+browser-node/recipes/realsite_*.yaml
+browser-node/recipes/uploaded_payment.yaml
+
+# Real credentials for this install. This repo is PUBLIC, so they never
+# belong in it. The knowledge base documents the accounts, not the secrets.
+CREDENTIALS.local.md

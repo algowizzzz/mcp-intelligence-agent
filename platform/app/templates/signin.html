@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in — {{ product }}</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<div class="auth-wrap">
+  <div class="auth-card">
+    <a href="/" class="auth-brand" style="text-decoration:none">
+      <div class="brand-mark">U</div>
+      <div class="brand-name" style="color:var(--ink)">{{ product }}</div>
+    </a>
+    <div class="card">
+      <h1 style="font-size:19px; margin-bottom:4px">Sign in</h1>
+      <p style="color:var(--ink-3); font-size:13px; margin-bottom:18px">
+        Welcome back.</p>
+
+      {% if error %}
+      <div class="notice n-bad"><span class="dot" style="background:var(--bad)"></span>
+        <span>{{ error }}</span></div>
+      {% endif %}
+
+      <form method="post" action="/signin">
+        <input type="hidden" name="next" value="{{ next }}">
+        <label class="field"><span>Work email</span>
+          <input type="email" name="email" value="{{ email or '' }}" required autofocus
+                 autocomplete="username"></label>
+        <label class="field"><span>Password</span>
+          <input type="password" name="password" required autocomplete="current-password">
+        </label>
+        <button class="btn btn-primary" type="submit" style="width:100%; justify-content:center">
+          Sign in</button>
+      </form>
+    </div>
+    <div class="auth-foot">
+      Need an account? <a href="/register">Register</a>
+    </div>
+  </div>
+</div>
+</body>
+</html>

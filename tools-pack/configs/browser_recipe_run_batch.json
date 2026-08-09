@@ -1,0 +1,21 @@
+{
+  "name": "browser_recipe_run_batch",
+  "description": "Run a browser recipe for every row of a CSV. Returns a batch_id immediately — poll browser_batch_status for progress. Rows are identified by the recipe's key column, so re-running skips rows already submitted instead of duplicating them. Provide csv_path (a file in the worker's data layer) or csv_text.",
+  "category": "Browser",
+  "version": "1.0.0",
+  "enabled": true,
+  "implementation": "tools_pack_impl.browser_recipes.BrowserRecipeRunBatch",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "recipe_id": {"type": "string"},
+      "csv_path": {"type": "string", "description": "Absolute path to a CSV file"},
+      "csv_text": {"type": "string", "description": "Raw CSV content including the header row"},
+      "dry_run": {"type": "boolean", "default": false},
+      "_worker_context": {"type": "object", "description": "Injected by agent"}
+    },
+    "required": ["recipe_id"]
+  },
+  "outputSchema": {"type": "object", "properties": {"batch_id": {"type": "string"}, "total": {"type": "integer"}, "message": {"type": "string"}}},
+  "metadata": {"author": "B-Pulse", "category": "Browser", "tags": ["browser", "batch", "csv", "data-entry"]}
+}

@@ -1,0 +1,282 @@
+{% extends "layout.html" %}
+{% block title %}{{ a.name }} — {{ product }}{% endblock %}
+
+{% block body %}
+<div class="page-head">
+  <div>
+    <div style="font-size:12px; color:var(--ink-4); margin-bottom:4px">
+      <a href="/catalog">Automations</a> / {{ a.category }}</div>
+    <h1>{{ a.name }}</h1>
+    <div class="sub">{{ a.summary }}</div>
+  </div>
+  <div class="row">
+    {% if a.requires_approval %}<span class="badge b-warn">Needs sign-off</span>{% endif %}
+    {% if a.state == 'retired' %}<span class="badge b-mut">Retired</span>
+    {% elif a.state == 'published' %}<span class="badge b-good">Ready</span>
+    {% else %}<span class="badge b-mut">Not recorded</span>{% endif %}
+    <a class="badge b-mut" href="/automations/{{ a.id }}/versions"
+       title="Every version ever published">v{{ a.version }} · history</a>
+  </div>
+</div>
+
+{% if a.state == 'retired' %}
+<div class="notice n-warn">
+  <span class="dot" style="background:var(--warn)"></span>
+  <span><strong>Retired{% if a.retired_at %} on {{ a.retired_at[:10] }}{% endif %}.</strong>
+    It can't be run. Nothing was deleted — every version and every past run is still
+    on the record.
+    {% if a.retired_reason %} Reason: “{{ a.retired_reason }}”{% endif %}
+    {% if can_author %}
+    <form method="post" action="/automations/{{ a.id }}/restore" style="display:inline">
+      <button class="btn btn-sm" type="submit">Put it back</button></form>
+    {% endif %}</span>
+</div>
+{% endif %}
+
+<div class="tabs">
+  <a href="?tab=run"     class="{{ 'on' if tab=='run' }}">Run</a>
+  <a href="?tab=history" class="{{ 'on' if tab=='history' }}">History</a>
+  <a href="?tab=about"   class="{{ 'on' if tab=='about' }}">About</a>
+</div>
+
+{% if error %}
+<div class="notice n-bad"><span class="dot" style="background:var(--bad)"></span>
+  <span>{{ error }}</span></div>
+{% endif %}
+
+{% if tab == 'run' %}
+  {% if a.state != 'published' or not a.recipe_id %}
+  <div class="card"><div class="empty">
+    <h3>This automation hasn't been recorded yet</h3>
+    <p style="max-width:52ch; margin:0 auto">
+      It's in the catalogue so you know it's planned. To make it runnable, someone needs
+      to walk through the process once in the Assistant and save it.</p>
+    <a href="/assistant" class="btn btn-ghost" style="margin-top:14px">Open the Assistant</a>
+  </div></div>
+
+  {% else %}
+    {% if not (node.browser and node.browser.connected) %}
+    <div class="notice n-warn"><span class="dot" style="background:var(--warn)"></span>
+      <span><strong>Data Entry Browser isn't open.</strong> Open it from your desktop
+        shortcut and sign in to {{ a.target_system }} first.</span></div>
+    {% endif %}
+
+    {% if recipe_steps and not has_success_check %}
+    <div class="notice n-warn">
+      <span class="dot" style="background:var(--warn)"></span>
+      <span><strong>This automation has no success check.</strong> It will count a
+        record as entered as soon as it clicks submit — even if {{ a.target_system }}
+        silently rejects it. The proof screenshots will still show you what happened,
+        so check the first few. To fix it properly, add an
+        <code>assert_text</code> step naming the words the system shows when it
+        worked.</span>
+    </div>
+    {% endif %}
+
+    <div class="grid g2">
+      <div class="stack">
+      <div class="card">
+        <div class="card-title"><h2>Many records — upload a file</h2></div>
+        <div class="card-pad">
+          <p style="color:var(--ink-3); font-size:13px">
+            One row per record. Needs the columns:
+            <strong>{% for f in a.inputs %}{{ f.name }}{% if not loop.last %}, {% endif %}{% endfor %}</strong>
+            — <a href="/automations/{{ a.id }}/sample.csv">download a sample file</a>
+            with these columns already set up.
+          </p>
+          <form method="post" action="/automations/{{ a.id }}/batch"
+                enctype="multipart/form-data">
+            <label class="field"><span>CSV file</span>
+              <input type="file" name="file" accept=".csv" required></label>
+            <label class="check">
+              <input type="checkbox" name="dry_run">
+              <span>Practice run — fill everything in but don't submit</span></label>
+            <button class="btn btn-primary" type="submit"
+                    {% if not perms.run %}disabled{% endif %}>
+              {% if a.requires_approval and not perms.approve %}Send for approval
+              {% else %}Start{% endif %}</button>
+            {% if a.requires_approval and not perms.approve %}
+            <div class="hint" style="margin-top:8px">This automation needs someone
+              else to sign off. Nothing is entered until they do.</div>{% endif %}
+          </form>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><h2>One record</h2></div>
+        <div class="card-pad">
+          <form method="post" action="/automations/{{ a.id }}/run">
+            {% for f in a.inputs %}
+            <label class="field">
+              <span>{{ f.label or f.name }}
+                {% if f.note %}<span class="hint">— {{ f.note }}</span>{% endif %}</span>
+              <input type="text" name="{{ f.name }}" placeholder="{{ f.example or '' }}"
+                     {% if f.required %}required{% endif %}></label>
+            {% endfor %}
+            <label class="check">
+              <input type="checkbox" name="dry_run">
+              <span>Practice run — don't submit</span></label>
+            <button class="btn btn-ghost" type="submit"
+                    {% if not perms.run %}disabled{% endif %}>Run once</button>
+          </form>
+        </div>
+      </div>
+      </div>
+
+      {# ── What it will do — read this before pressing Start ────────────── #}
+      <div class="stack">
+        <div class="card">
+          <div class="card-title"><h2>What this will do</h2>
+            <span class="t-mut" style="font-size:12.5px">
+              {{ recipe_steps|length if recipe_steps else 0 }} steps</span></div>
+          {% if recipe_steps %}
+          <div class="card-pad" style="padding-bottom:6px">
+            <p style="color:var(--ink-3); font-size:12.5px; margin:0">
+              Every step, in order. Values in <code>{ }</code> come from your file.</p>
+          </div>
+          <ol style="margin:0; padding:4px 18px 14px 34px; color:var(--ink-2);
+                     font-size:13px; line-height:1.85">
+            {% for st in recipe_steps %}
+            <li{% if st.submit %} style="font-weight:650; color:var(--ink)"{% endif %}>
+              {{ st.text }}
+              {% if st.submit %}<span class="badge b-warn">this is the submit</span>{% endif %}
+              {% if st.optional %}<span class="t-mut" style="font-size:12px">— only if present</span>{% endif %}
+            </li>
+            {% endfor %}
+          </ol>
+          <div class="card-pad" style="border-top:1px solid var(--line); display:flex;
+                                       gap:8px; flex-wrap:wrap; align-items:center">
+            <a class="btn btn-sm" href="/automations/{{ a.id }}/versions/{{ a.version }}/recipe.yaml">
+              Download recipe</a>
+            {% if can_author %}
+            <a class="btn btn-sm btn-ghost" href="/automations/{{ a.id }}/clone">Clone &amp; edit</a>
+            {% endif %}
+            <a class="btn btn-sm btn-ghost" href="/automations/{{ a.id }}/versions">History</a>
+            <span class="t-mut" style="font-size:12px">Runs from {{ a.target_system }}</span>
+          </div>
+          <details>
+            <summary style="cursor:pointer; padding:12px 16px; font-size:12.5px;
+                            color:var(--ink-3); border-top:1px solid var(--line)">
+              Show the exact recipe (YAML)</summary>
+            <pre style="margin:0; padding:14px 16px; overflow-x:auto; font-size:11.5px;
+                        line-height:1.55; max-height:340px; overflow-y:auto;
+                        border-top:1px solid var(--line)">{{ recipe_yaml }}</pre>
+          </details>
+          {% else %}
+          <div class="empty"><h3>Can't read the recipe</h3>
+            <p>The Data Entry Browser service isn't reachable, so we can't show you
+              what this will do. Everything else still works.</p></div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  {% endif %}
+
+{% elif tab == 'history' %}
+  <div class="card">
+    <div class="card-title"><h2>Every run of this automation</h2></div>
+    {% if history %}
+    <table>
+      <thead><tr><th>When</th><th>Who</th><th>Source</th><th>Result</th><th></th></tr></thead>
+      <tbody>
+      {% for r in history %}
+      <tr>
+        <td>{{ r.started_at[:16].replace('T',' ') }}</td>
+        <td>{{ r.user_name }}</td>
+        <td class="t-mut">{{ r.source_name }}{% if r.dry_run %}
+            <span class="badge b-mut">practice</span>{% endif %}</td>
+        <td class="t-num">
+          {% if r.status == 'running' %}<span class="badge b-acc">running</span>
+          {% elif r.failed %}<span class="badge b-warn">{{ r.submitted }} of {{ r.total }}</span>
+          {% else %}<span class="badge b-good">{{ r.submitted }} of {{ r.total }}</span>{% endif %}
+        </td>
+        <td><a href="/runs/{{ r.id }}">Open</a></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty"><h3>No runs yet</h3><p>This automation hasn't been used.</p></div>
+    {% endif %}
+  </div>
+
+{% else %}
+  <div class="grid g2">
+    <div class="card card-pad">
+      <h3 style="margin-bottom:10px">What it does</h3>
+      <p style="color:var(--ink-2)">{{ a.summary }}</p>
+      <table style="margin-top:14px">
+        <tbody>
+          <tr><td style="padding-left:0"><strong>System</strong></td><td>{{ a.target_system }}</td></tr>
+          <tr><td style="padding-left:0"><strong>Category</strong></td><td>{{ a.category }}</td></tr>
+          <tr><td style="padding-left:0"><strong>Type</strong></td><td>{{ a.type }}</td></tr>
+          <tr><td style="padding-left:0"><strong>Version</strong></td><td>v{{ a.version }} ({{ a.state }})</td></tr>
+          <tr><td style="padding-left:0"><strong>Manual time</strong></td>
+              <td>~{{ a.minutes_saved }} min per record</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card card-pad">
+      <h3 style="margin-bottom:10px">Your permissions</h3>
+      <p style="color:var(--ink-3); font-size:13px">
+        Run, author and approve are granted separately so that whoever executes a
+        process can't silently change it.</p>
+      <table style="margin-top:8px"><tbody>
+        <tr><td style="padding-left:0">Run it</td><td>{% if perms.run %}
+            <span class="badge b-good">Yes</span>{% else %}<span class="badge b-mut">No</span>{% endif %}</td></tr>
+        <tr><td style="padding-left:0">Edit the steps</td><td>{% if perms.author %}
+            <span class="badge b-good">Yes</span>{% else %}<span class="badge b-mut">No</span>{% endif %}</td></tr>
+        <tr><td style="padding-left:0">Approve gated actions</td><td>{% if perms.approve %}
+            <span class="badge b-good">Yes</span>{% else %}<span class="badge b-mut">No</span>{% endif %}</td></tr>
+      </tbody></table>
+      {% if perms.author %}
+      <h3 style="margin:18px 0 8px">Controls</h3>
+      <form method="post" action="/automations/{{ a.id }}/settings">
+        <label class="check" style="margin:0 0 10px">
+          <input type="checkbox" name="requires_approval"
+                 {% if a.requires_approval %}checked{% endif %}>
+          <span>Require someone else to sign off before a real run
+            <span class="hint" style="display:block">Practice runs are never gated —
+              they submit nothing.</span></span></label>
+        <button class="btn btn-ghost btn-sm" type="submit">Save</button>
+      </form>
+      {% endif %}
+
+      {% if stat and stat.success_rate is not none %}
+      <h3 style="margin:18px 0 8px">Last 30 days</h3>
+      <div class="row" style="gap:24px">
+        <div><div class="label" style="font-size:11px; color:var(--ink-3)">SUCCESS</div>
+          <div style="font-size:22px; font-weight:680">{{ stat.success_rate }}%</div></div>
+        <div><div class="label" style="font-size:11px; color:var(--ink-3)">RECORDS</div>
+          <div style="font-size:22px; font-weight:680">{{ stat.submitted }}</div></div>
+        <div><div class="label" style="font-size:11px; color:var(--ink-3)">MINUTES SAVED</div>
+          <div style="font-size:22px; font-weight:680">{{ stat.minutes_total }}</div></div>
+      </div>
+      {% endif %}
+
+      <h3 style="margin:18px 0 8px">Versions</h3>
+      <p style="color:var(--ink-2); font-size:13px; margin-top:0">
+        Currently on <strong>v{{ a.version }}</strong>.
+        <a href="/automations/{{ a.id }}/versions">See every version and download
+          the recipe</a> that any of them ran.
+      </p>
+
+      {% if can_author and a.state != 'retired' %}
+      <h3 style="margin:18px 0 8px">Retire this automation</h3>
+      <p style="color:var(--ink-2); font-size:13px; margin-top:0">
+        Takes it out of the catalogue and stops it being run. Nothing is deleted —
+        every version and every past run stays on the record, because runs that
+        already happened still have to be explainable.
+      </p>
+      <form method="post" action="/automations/{{ a.id }}/retire">
+        <label class="field"><span>Why
+            <span class="hint">— shown to anyone who finds it later</span></span>
+          <input type="text" name="reason"
+                 placeholder="Replaced by the new billing portal"></label>
+        <button class="btn btn-danger btn-sm" type="submit">Retire</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

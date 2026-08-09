@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Create your account — {{ product }}</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<div class="auth-wrap">
+  <div class="auth-card">
+    <a href="/" class="auth-brand" style="text-decoration:none">
+      <div class="brand-mark">U</div>
+      <div class="brand-name" style="color:var(--ink)">{{ product }}</div>
+    </a>
+
+    {% if closed %}
+    <div class="card">
+      <h1 style="font-size:19px; margin-bottom:6px">Registration is by invitation</h1>
+      <p style="color:var(--ink-2)">
+        {{ product }} is an internal tool, so accounts are created by an administrator
+        rather than opened to anyone with the link. Ask your admin to send you an
+        invitation.
+      </p>
+      <a href="/signin" class="btn btn-ghost" style="margin-top:8px">Back to sign in</a>
+    </div>
+
+    {% else %}
+    <div class="card">
+      <h1 style="font-size:19px; margin-bottom:4px">
+        {% if first_user %}Set up {{ product }}{% else %}Create your account{% endif %}
+      </h1>
+      <p style="color:var(--ink-3); font-size:13px; margin-bottom:18px">
+        {% if first_user %}
+          You're the first person here, so this account becomes the owner.
+        {% else %}
+          You've been invited to join as {{ invite.role }}.
+        {% endif %}
+      </p>
+
+      {% if error %}
+      <div class="notice n-bad"><span class="dot" style="background:var(--bad)"></span>
+        <span>{{ error }}</span></div>
+      {% endif %}
+
+      <form method="post" action="/register">
+        <input type="hidden" name="token" value="{{ token or '' }}">
+        {% if first_user %}
+        <label class="field"><span>Organisation name</span>
+          <input type="text" name="org_name" value="{{ org_name or '' }}"
+                 placeholder="Acme Corporation" required></label>
+        {% endif %}
+        <label class="field"><span>Your name</span>
+          <input type="text" name="name" value="{{ name or '' }}" required autofocus></label>
+        <label class="field"><span>Work email</span>
+          <input type="email" name="email" required autocomplete="username"
+                 value="{{ email or (invite.email if invite else '') }}"
+                 {% if invite %}readonly{% endif %}></label>
+        <label class="field">
+          <span>Password <span class="hint">— at least 10 characters</span></span>
+          <input type="password" name="password" required autocomplete="new-password"></label>
+        <button class="btn btn-primary" type="submit" style="width:100%; justify-content:center">
+          Create account</button>
+      </form>
+    </div>
+    <div class="auth-foot">Already have an account? <a href="/signin">Sign in</a></div>
+    {% endif %}
+  </div>
+</div>
+</body>
+</html>

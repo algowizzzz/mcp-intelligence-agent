@@ -1,0 +1,4 @@
+supplier_invoice_reference,remittance_reference,payment_method,amount_paid,payment_date
+SUP-DSM1-2,REM-DSM1-2,SWIFT,1122.00,2026-10-22
+SUP-DSM1-3,REM-DSM1-3,SWIFT,1233.00,2026-10-23
+SUP-DSM1-4,REM-DSM1-4,SWIFT,1344.00,2026-10-24

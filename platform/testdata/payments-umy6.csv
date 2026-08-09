@@ -1,0 +1,4 @@
+supplier_invoice_reference,remittance_reference,payment_method,amount_paid,payment_date
+SUP-UMY6-2,REM-UMY6-2,SWIFT,1122.00,2026-10-22
+SUP-UMY6-3,REM-UMY6-3,SWIFT,1233.00,2026-10-23
+SUP-UMY6-4,REM-UMY6-4,SWIFT,1344.00,2026-10-24

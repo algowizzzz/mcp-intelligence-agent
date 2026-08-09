@@ -1,0 +1,67 @@
+id: register_student
+version: 1
+description: 'Creates a student record on the DemoQA portal from a spreadsheet of
+  enrolments: name, gender, email, mobile and address. The portal requires a gender
+  and rejects a malformed email or a mobile that is not 10 digits. Each record is
+  confirmed in a dialog listing exactly what was saved, and that dialog is captured
+  as your proof.'
+entry_url: https://demoqa.com/automation-practice-form
+key: first_name
+inputs:
+- name: first_name
+  label: First Name
+  required: true
+  example: Alice
+- name: last_name
+  label: Last Name
+  required: true
+  example: Recorder
+- name: gender
+  label: Gender
+  required: true
+  example: Female
+  note: Male, Female or Other — exactly as written.
+- name: name_example_com
+  label: name@example.com
+  required: true
+  example: alice@example.com
+- name: mobile_number
+  label: Mobile Number
+  required: true
+  example: '5551234567'
+- name: current_address
+  label: Current Address
+  required: true
+  example: 1 Test Street
+preamble: []
+steps:
+- fill:
+    placeholder: First Name
+    value: '{first_name}'
+- fill:
+    placeholder: Last Name
+    value: '{last_name}'
+- fill:
+    placeholder: name@example.com
+    value: '{name_example_com}'
+- fill:
+    placeholder: Mobile Number
+    value: '{mobile_number}'
+- fill:
+    placeholder: Current Address
+    value: '{current_address}'
+- click:
+    selector: label:text-is('{gender}')
+- click:
+    button: Submit
+  submit: true
+- assert_text:
+    text: Thanks for submitting the form
+    timeout: 15
+- capture:
+    name: evidence
+on_unexpected: halt
+name: Register a Student
+category: HR
+target_system: DemoQA Student Portal
+minutes_saved: 4

@@ -1,0 +1,62 @@
+{% extends "layout.html" %}
+{% block title %}Recording — {{ product }}{% endblock %}
+
+{% block body %}
+<div class="page-head">
+  <div>
+    <h1><span style="display:inline-block; width:10px; height:10px; border-radius:50%;
+      background:var(--bad); margin-right:8px; animation:pulse 1.4s infinite"></span>
+      Recording</h1>
+    <div class="sub" id="where">Switch to the browser window that just opened.</div>
+  </div>
+  <div class="row">
+    <form method="post" action="/assistant/recording/{{ rec_id }}/cancel">
+      <button class="btn btn-ghost" type="submit">Discard</button></form>
+    <form method="post" action="/assistant/recording/{{ rec_id }}/stop">
+      <input type="hidden" name="automation_id" value="{{ automation_id }}">
+      <button class="btn btn-primary" type="submit">Stop and review</button></form>
+  </div>
+</div>
+
+<div class="notice n-info">
+  <span class="dot" style="background:var(--accent)"></span>
+  <span>Go to the browser window that opened and <strong>fill the form in once</strong>,
+    exactly as you normally would — including pressing save. Then come back here and
+    press <strong>Stop and review</strong>. Nothing is published until you've checked it.</span>
+</div>
+
+<div class="card">
+  <div class="card-title"><h2>What we've seen so far</h2>
+    <span class="t-mut" style="font-size:12.5px" id="count">nothing yet</span></div>
+  <div id="steps">
+    <div class="empty"><h3>Waiting for you</h3>
+      <p>Your actions will appear here as you go.</p></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<style>@keyframes pulse { 0%,100% { opacity:1 } 50% { opacity:.25 } }</style>
+<script>
+const REC = "{{ rec_id }}";
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+async function poll() {
+  const r = await fetch(`/api/recording/${REC}/status`);
+  if (!r.ok) return;
+  const d = await r.json();
+  document.getElementById('where').textContent =
+    d.title ? `On “${d.title}”` : d.url;
+  document.getElementById('count').textContent =
+    d.count === 0 ? 'nothing yet' : `${d.count} action(s)`;
+  if (d.count) {
+    document.getElementById('steps').innerHTML =
+      '<table><tbody>' + d.steps.map((s, i) =>
+        `<tr><td style="width:44px" class="t-mut">${i + 1}</td><td>${esc(s)}</td></tr>`
+      ).join('') + '</tbody></table>';
+  }
+}
+poll();
+setInterval(poll, 1500);
+</script>
+{% endblock %}

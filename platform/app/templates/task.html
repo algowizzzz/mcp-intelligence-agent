@@ -1,0 +1,112 @@
+{% extends "layout.html" %}
+{% block title %}Working… — {{ product }}{% endblock %}
+
+{% block body %}
+<div class="page-head">
+  <div><h1 id="head">Working on it…</h1>
+    <div class="sub" id="goal">Watching the browser. Every step appears here as it
+      happens.</div></div>
+  <a class="btn" href="/assistant?tab=chat">New task</a>
+</div>
+
+<div class="grid g2">
+  <div class="card">
+    <div class="card-title"><h2>What it's doing</h2>
+      <span class="t-mut" style="font-size:12.5px" id="count">starting…</span></div>
+    <div id="steps" style="padding:4px 0 8px">
+      <div class="card-pad t-mut" style="font-size:13px">Opening the page…</div>
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card card-pad" id="outcome" style="display:none">
+      <h3 style="margin-bottom:8px" id="outcome-title">Result</h3>
+      <p style="color:var(--ink-2); font-size:13.5px; margin:0" id="outcome-body"></p>
+      <p style="color:var(--ink-3); font-size:12.5px; margin:10px 0 0" id="outcome-where"></p>
+    </div>
+    <div class="card card-pad" id="proof" style="display:none">
+      <h3 style="margin-bottom:8px">Proof</h3>
+      <p style="color:var(--ink-3); font-size:12.5px; margin:0 0 10px">
+        What the page actually looked like when it finished — not what the
+        assistant says happened.</p>
+      <a id="proof-link" href="#" target="_blank">
+        <img id="proof-img" src="" alt="Screenshot of the final page"
+             style="max-width:100%; border:1px solid var(--line); border-radius:6px"></a>
+    </div>
+    <div class="card card-pad">
+      <h3 style="margin-bottom:8px">Was this worth keeping?</h3>
+      <p style="color:var(--ink-2); font-size:13px; margin:0">
+        If you'll do this again, <a href="/assistant?tab=record">record it</a> as a
+        proper automation. A recorded one is exact, free to run, and works the same
+        way every time — this one thinks it through afresh on every attempt.
+      </p>
+    </div>
+  </div>
+</div>
+
+<script>
+// Poll rather than stream: the page must survive a refresh and a dropped
+// connection, and a task can outlive the tab that started it.
+const id = {{ assist_id | tojson }};
+const stepsEl = document.getElementById('steps');
+let settled = false;
+
+function line(s) {
+  const what = s.result || s.note || '';
+  const div = document.createElement('div');
+  div.className = 'card-pad';
+  div.style.cssText = 'border-top:1px solid var(--line); font-size:13px; ' +
+                      'display:flex; gap:10px; align-items:baseline';
+  div.innerHTML =
+    '<span class="t-mut" style="min-width:22px">' + (s.step ?? '') + '</span>' +
+    '<span class="badge b-mut" style="min-width:56px; text-align:center">' +
+      (s.action || '') + '</span>' +
+    '<span style="color:var(--ink-2)"></span>';
+  div.lastElementChild.textContent = what;   // textContent — page text is untrusted
+  return div;
+}
+
+async function poll() {
+  let d;
+  try {
+    d = await (await fetch('/api/assist/' + id)).json();
+  } catch (e) { setTimeout(poll, 2000); return; }
+
+  const steps = d.steps || [];
+  document.getElementById('count').textContent =
+    steps.length + (steps.length === 1 ? ' step' : ' steps');
+  stepsEl.innerHTML = '';
+  steps.forEach(s => stepsEl.appendChild(line(s)));
+  if (!steps.length) {
+    stepsEl.innerHTML = '<div class="card-pad t-mut" style="font-size:13px">' +
+                        'Opening the page…</div>';
+  }
+
+  if (d.status && d.status !== 'running') {
+    settled = true;
+    const done = d.status === 'done';
+    document.getElementById('head').textContent =
+      done ? 'Done' : (d.status === 'error' ? "Couldn't run it" : 'Stopped');
+    document.getElementById('goal').textContent =
+      done ? 'It finished. Check the proof before you rely on it.'
+           : 'It stopped rather than guess. Nothing further was attempted.';
+    const out = document.getElementById('outcome');
+    out.style.display = '';
+    document.getElementById('outcome-title').textContent =
+      done ? 'What it found' : 'Why it stopped';
+    document.getElementById('outcome-body').textContent = d.message || '';
+    const f = d.final || {};
+    document.getElementById('outcome-where').textContent =
+      f.url ? 'Ended at ' + f.url : '';
+    if (f.evidence) {
+      document.getElementById('proof').style.display = '';
+      document.getElementById('proof-img').src = '/evidence/' + f.evidence;
+      document.getElementById('proof-link').href = '/evidence/' + f.evidence;
+    }
+    return;
+  }
+  setTimeout(poll, 1500);
+}
+poll();
+</script>
+{% endblock %}

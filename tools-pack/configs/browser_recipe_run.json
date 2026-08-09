@@ -1,0 +1,20 @@
+{
+  "name": "browser_recipe_run",
+  "description": "Run a browser recipe for ONE record. Opens a new tab in the user's signed-in browser, fills the form, handles popups and confirm dialogs, submits, closes the tab, and reports what happened. Stateless — no session to manage. Set dry_run=true to fill everything but stop before submitting. Requires the user's 'Data Entry Browser' to be open.",
+  "category": "Browser",
+  "version": "1.0.0",
+  "enabled": true,
+  "implementation": "tools_pack_impl.browser_recipes.BrowserRecipeRun",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "recipe_id": {"type": "string", "description": "From browser_recipe_list"},
+      "inputs": {"type": "object", "description": "Field values for this one record"},
+      "dry_run": {"type": "boolean", "description": "Fill the form but do not submit", "default": false},
+      "_worker_context": {"type": "object", "description": "Injected by agent"}
+    },
+    "required": ["recipe_id", "inputs"]
+  },
+  "outputSchema": {"type": "object", "properties": {"ok": {"type": "boolean"}, "status": {"type": "string"}, "message": {"type": "string"}, "evidence": {"type": "array"}}},
+  "metadata": {"author": "B-Pulse", "category": "Browser", "tags": ["browser", "recipe", "data-entry", "form"]}
+}

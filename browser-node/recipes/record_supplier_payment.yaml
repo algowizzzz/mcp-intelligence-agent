@@ -1,0 +1,51 @@
+id: record_supplier_payment
+version: 1
+description: Mark supplier invoices as paid and attach the remittance reference.
+entry_url: http://127.0.0.1:8900/payments/new
+key: supplier_invoice_reference
+inputs:
+- name: supplier_invoice_reference
+  label: Supplier invoice reference
+  required: true
+  example: SUP-6I01-1
+- name: remittance_reference
+  label: Remittance reference
+  required: true
+  example: REM-6I01-1
+- name: payment_method
+  label: Payment method
+  required: true
+  example: BACS
+- name: amount_paid
+  label: Amount paid
+  required: true
+  example: '1250.00'
+- name: payment_date
+  label: Payment date
+  required: true
+  example: '2026-10-15'
+preamble: []
+steps:
+- fill:
+    label: Supplier invoice reference
+    value: '{supplier_invoice_reference}'
+- fill:
+    label: Remittance reference
+    value: '{remittance_reference}'
+- select:
+    label: Payment method
+    value: '{payment_method}'
+- fill:
+    label: Amount paid
+    value: '{amount_paid}'
+- fill:
+    label: Payment date
+    value: '{payment_date}'
+- expect_dialog:
+    action: accept
+- click:
+    testid: save-payment
+  submit: true
+- capture:
+    name: evidence
+on_unexpected: halt

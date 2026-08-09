@@ -1,0 +1,32 @@
+{% extends "layout.html" %}
+{% block title %}Audit log — {{ product }}{% endblock %}
+
+{% block body %}
+<div class="page-head">
+  <div><h1>Audit log</h1>
+    <div class="sub">Append-only. Nothing here is ever edited or deleted.</div></div>
+  <a href="/admin/audit.csv" class="btn btn-ghost">Export CSV</a>
+</div>
+
+<div class="card">
+  {% if events %}
+  <table>
+    <thead><tr><th style="width:160px">When</th><th style="width:190px">Who</th>
+      <th style="width:170px">Action</th><th>Target</th><th>Detail</th></tr></thead>
+    <tbody>
+    {% for e in events %}
+    <tr>
+      <td class="t-mut">{{ e.created_at[:19].replace('T',' ') }}</td>
+      <td>{{ e.actor }}</td>
+      <td><code>{{ e.action }}</code></td>
+      <td>{{ e.target }}</td>
+      <td class="t-mut">{{ e.detail }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty"><h3>Nothing logged yet</h3></div>
+  {% endif %}
+</div>
+{% endblock %}

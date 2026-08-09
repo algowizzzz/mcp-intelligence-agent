@@ -1,0 +1,3 @@
+invoice_ref,customer_id,amount,currency,due_date
+INV-SCH-BE6X-1,CUS-1001,225.00,USD,2026-11-01
+INV-SCH-BE6X-2,CUS-1002,250.00,USD,2026-11-02

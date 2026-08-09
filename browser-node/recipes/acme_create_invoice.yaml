@@ -1,0 +1,71 @@
+id: acme_create_invoice
+version: 1
+description: 'Create an invoice in Acme Billing. Handles the cookie consent banner,
+  the customer-lookup modal, and the native confirm() dialog on save.
+
+  '
+entry_url: http://127.0.0.1:8900/invoices/new
+key: invoice_ref
+inputs:
+- name: invoice_ref
+  required: true
+  example: INV-1001
+  note: Must be unique — Acme rejects duplicates with a 409.
+- name: customer_id
+  required: true
+  example: CUS-1001
+  note: Selected through the lookup modal, not typed directly.
+- name: amount
+  required: true
+  example: '1500.00'
+- name: currency
+  required: true
+  example: USD
+  note: One of USD, EUR, GBP, JPY.
+- name: due_date
+  required: true
+  example: '2026-09-30'
+  note: Must be YYYY-MM-DD.
+preamble:
+- dismiss:
+    text: Accept all cookies
+    optional: true
+    timeout: 2
+steps:
+- wait_for:
+    testid: invoice-form
+    timeout: 15
+- fill:
+    label: Invoice reference
+    value: '{invoice_ref}'
+- click:
+    testid: find-customer
+- wait_for:
+    testid: customer-modal
+- fill:
+    testid: customer-search
+    value: '{customer_id}'
+- click_row:
+    within: customer-results
+    containing: '{customer_id}'
+- fill:
+    label: Amount
+    value: '{amount}'
+- select:
+    label: Currency
+    value: '{currency}'
+- fill:
+    label: Due date
+    value: '{due_date}'
+- expect_dialog:
+    action: accept
+- click:
+    testid: save-invoice
+  submit: true
+- assert_text:
+    text: Invoice created
+    timeout: 20
+    error_from: '#form-error'
+- capture:
+    name: evidence
+on_unexpected: halt

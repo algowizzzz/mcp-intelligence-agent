@@ -1,0 +1,69 @@
+{% extends "layout.html" %}
+{% block title %}History — {{ a.name }}{% endblock %}
+
+{% block body %}
+<div class="page-head">
+  <div>
+    <h1>{{ a.name }}</h1>
+    <div class="sub">Every version ever published. Nothing here is ever removed —
+      including versions of automations that have been retired.</div>
+  </div>
+  <a class="btn" href="/automations/{{ a.id }}">Back to automation</a>
+</div>
+
+{% if a.state == 'retired' %}
+<div class="notice n-warn">
+  <span class="dot" style="background:var(--warn)"></span>
+  <span><strong>This automation is retired.</strong> It can't be run and doesn't
+    appear in the catalogue. Its history is kept so past runs stay explainable.
+    {% if a.retired_reason %}Reason given: “{{ a.retired_reason }}”{% endif %}</span>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-title"><h2>Versions</h2>
+    <span class="t-mut" style="font-size:12.5px">{{ history|length }} in total</span></div>
+  {% if history %}
+  <table>
+    <thead><tr>
+      <th style="width:70px">Version</th><th>Name at the time</th>
+      <th style="width:120px">Came from</th><th style="width:150px">Published</th>
+      <th style="width:130px">By</th><th style="width:110px"></th>
+    </tr></thead>
+    <tbody>
+    {% for v in history %}
+    <tr>
+      <td><strong>v{{ v.version }}</strong>
+        {% if loop.first %}<span class="pill">current</span>{% endif %}</td>
+      <td>{{ v.name }}
+        {% if v.summary %}<div class="t-mut" style="font-size:12px">{{ v.summary }}</div>{% endif %}</td>
+      <td class="t-mut">
+        {% if v.source == 'yaml_upload' %}Uploaded YAML
+        {% elif v.source == 'restore' %}Restored
+        {% elif v.source == 'seed' %}Seeded
+        {% else %}Recording{% endif %}</td>
+      <td class="t-mut">{{ v.created_at[:16].replace('T', ' ') }}</td>
+      <td class="t-mut">{{ v.author or '—' }}</td>
+      <td>
+        {% if v.recipe_yaml %}
+        <a class="btn btn-sm"
+           href="/automations/{{ a.id }}/versions/{{ v.version }}/recipe.yaml">Download</a>
+        {% else %}<span class="t-mut" style="font-size:12px">no recipe</span>{% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <div class="card-pad" style="border-top:1px solid var(--line)">
+    <p style="color:var(--ink-3); font-size:12.5px; margin:0">
+      To change this automation, download the current version, edit the YAML, and
+      upload it from <a href="/assistant">Teach an automation</a>. That publishes a
+      new version and leaves this one untouched.</p>
+  </div>
+  {% else %}
+  <div class="empty"><h3>No versions recorded yet</h3>
+    <p>This automation hasn't been built. Record it or upload a recipe to publish
+      the first version.</p></div>
+  {% endif %}
+</div>
+{% endblock %}

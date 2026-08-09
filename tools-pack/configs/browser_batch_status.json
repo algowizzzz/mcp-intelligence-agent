@@ -1,0 +1,18 @@
+{
+  "name": "browser_batch_status",
+  "description": "Progress and per-row outcome for a browser batch: counts by status (submitted, failed, needs_review, pending) and each row's result including any error the target website reported.",
+  "category": "Browser",
+  "version": "1.0.0",
+  "enabled": true,
+  "implementation": "tools_pack_impl.browser_recipes.BrowserBatchStatus",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "batch_id": {"type": "string", "description": "Returned by browser_recipe_run_batch"},
+      "_worker_context": {"type": "object", "description": "Injected by agent"}
+    },
+    "required": ["batch_id"]
+  },
+  "outputSchema": {"type": "object", "properties": {"state": {"type": "string"}, "counts": {"type": "object"}, "rows": {"type": "array"}}},
+  "metadata": {"author": "B-Pulse", "category": "Browser", "tags": ["browser", "batch", "status"]}
+}

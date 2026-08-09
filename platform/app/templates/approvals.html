@@ -1,0 +1,81 @@
+{% extends "layout.html" %}
+{% block title %}Approvals — {{ product }}{% endblock %}
+
+{% block body %}
+<div class="page-head">
+  <div><h1>Approvals</h1>
+    <div class="sub">Sensitive automations need a second person before anything is
+      submitted.</div></div>
+</div>
+
+{% if requested and not requested.startswith('error:') %}
+<div class="notice n-good"><span class="dot" style="background:var(--good)"></span>
+  <span><strong>Sent for approval.</strong> Nothing has been entered yet. Someone with
+    approve rights on this automation needs to release it — you'll find the run here
+    once they do.</span></div>
+{% elif requested.startswith('error:') %}
+<div class="notice n-bad"><span class="dot" style="background:var(--bad)"></span>
+  <span>{{ requested[6:] }}</span></div>
+{% endif %}
+
+<div class="card">
+  {% if items %}
+  <table>
+    <thead><tr><th>Requested</th><th>Automation</th><th>Who asked</th>
+      <th>Records</th><th>Status</th><th style="width:230px"></th></tr></thead>
+    <tbody>
+    {% for r in items %}
+    <tr>
+      <td class="t-mut">{{ r.created_at[:16].replace('T',' ') }}</td>
+      <td><strong>{{ r.automation_name }}</strong>
+        <div class="t-mut" style="font-size:12px">{{ r.source_name }}</div></td>
+      <td>{{ r.requester }}</td>
+      <td class="t-num">{{ r.rows_count }}</td>
+      <td>
+        {% if r.status == 'pending' %}<span class="badge b-warn">waiting</span>
+        {% elif r.status == 'approved' %}<span class="badge b-good">approved</span>
+        {% else %}<span class="badge b-bad">declined</span>{% endif %}
+        {% if r.note %}<div class="t-mut" style="font-size:12px">{{ r.note }}</div>{% endif %}
+      </td>
+      <td>
+        {% if r.status == 'pending' and r.can_decide %}
+        <div class="row" style="gap:6px">
+          <form method="post" action="/approvals/{{ r.id }}/decide">
+            <input type="hidden" name="decision" value="approve">
+            <button class="btn btn-sm btn-primary" type="submit">Approve and run</button>
+          </form>
+          <form method="post" action="/approvals/{{ r.id }}/decide">
+            <input type="hidden" name="decision" value="decline">
+            <button class="btn btn-sm btn-danger" type="submit">Decline</button>
+          </form>
+        </div>
+        {% elif r.status == 'pending' %}
+        <span class="t-mut" style="font-size:12.5px">
+          {% if r.requested_by == user.id %}Waiting for someone else to approve
+          {% else %}You don't have approve rights here{% endif %}</span>
+        {% elif r.run_id %}
+        <a href="/runs/{{ r.run_id }}">Open the run</a>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty">
+    <h3>Nothing waiting</h3>
+    <p style="max-width:56ch; margin:0 auto">Automations only appear here if they've been
+      marked as needing sign-off, on the automation's About tab.</p>
+  </div>
+  {% endif %}
+</div>
+
+<div class="card card-pad" style="margin-top:16px">
+  <h3 style="margin-bottom:6px">Why you can't approve your own request</h3>
+  <p style="color:var(--ink-2); margin:0; max-width:74ch">
+    A gate that the requester can open themselves isn't a control, it's a speed bump.
+    Approve rights are granted separately from run rights precisely so that the two can
+    be different people — and the audit log records both names against the run.
+  </p>
+</div>
+{% endblock %}

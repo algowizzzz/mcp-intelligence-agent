@@ -1,0 +1,167 @@
+{% extends "public.html" %}
+
+{% block body %}
+<div class="hero">
+  <span class="eyebrow">Browser automation for internal tools</span>
+  <h1>The data entry nobody should still be doing.</h1>
+  <p class="lede">
+    {{ product }} fills in your internal admin systems the way your team does —
+    in a real browser, using the login they already have. No credentials to hand over,
+    no bots to license, no API required.
+  </p>
+  <div class="cta">
+    <a href="/register" class="btn btn-primary">Get started</a>
+    <a href="/#how" class="btn btn-ghost">See how it works</a>
+  </div>
+  <p style="margin-top:18px; color:var(--ink-4); font-size:13px">
+    Runs on your machine · Nothing leaves your network · Works behind SSO and MFA
+  </p>
+</div>
+
+<div class="band">
+  <div class="band-inner">
+    <h2 class="sec-title">Your worst systems are the ones with no API.</h2>
+    <p class="sec-lede">
+      The tools that eat your team's week — the billing portal, the procurement system,
+      the compliance registry — are exactly the ones integration platforms can't reach
+      and RPA is too expensive to justify. So someone opens a spreadsheet and starts typing.
+    </p>
+    <div class="grid g3">
+      <div class="feat">
+        <div class="ico">↔</div>
+        <h3>Integration platforms need an API</h3>
+        <p>Zapier and Workato are excellent — where an endpoint exists. Most internal
+           admin tools don't have one, and never will.</p>
+      </div>
+      <div class="feat">
+        <div class="ico">$</div>
+        <h3>RPA costs six figures</h3>
+        <p>Traditional RPA runs $45–95k a year for a handful of bots, plus months of
+           consulting. It can't be justified for a job that takes one person two days a month.</p>
+      </div>
+      <div class="feat">
+        <div class="ico">⚠</div>
+        <h3>Cloud agents want your password</h3>
+        <p>Every cloud browser agent runs the browser in <em>their</em> data centre. To
+           sign in as you, they must hold your credentials — and then fight the bot
+           detection that follows.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="band-inner" id="how">
+  <h2 class="sec-title">It runs in your browser, not ours.</h2>
+  <p class="sec-lede">
+    That single architectural decision removes most of the problems that make browser
+    automation painful in an enterprise.
+  </p>
+  <div class="grid g2" style="gap:22px">
+    <div class="card card-pad">
+      <div class="feat"><div class="ico">1</div>
+      <h3>Open the Data Entry Browser</h3>
+      <p>One desktop shortcut opens a dedicated browser window, separate from everyday
+         browsing. Your team signs in to the target system once, as they always do —
+         SSO, MFA, whatever your policy requires.</p></div>
+    </div>
+    <div class="card card-pad">
+      <div class="feat"><div class="ico">2</div>
+      <h3>Pick a task and give it your file</h3>
+      <p>Choose an automation from the catalogue, upload the spreadsheet you'd have
+         typed in by hand, and press start. Run a practice pass first if you want to
+         see it fill everything in without submitting.</p></div>
+    </div>
+    <div class="card card-pad">
+      <div class="feat"><div class="ico">3</div>
+      <h3>Watch it work</h3>
+      <p>A tab opens for each record, fills the form, handles the pop-ups and
+         confirmations, submits, and closes. You can watch every keystroke. Each record
+         is screenshotted as proof.</p></div>
+    </div>
+    <div class="card card-pad">
+      <div class="feat"><div class="ico">4</div>
+      <h3>Get a straight answer</h3>
+      <p>"142 entered, 3 failed" — with the system's own words on each failure.
+         Fix those rows and resume; anything already entered is skipped, never
+         duplicated.</p></div>
+    </div>
+  </div>
+</div>
+
+<div class="band">
+  <div class="band-inner">
+    <h2 class="sec-title">We never see your passwords.</h2>
+    <p class="sec-lede">
+      Not "we encrypt them" or "we're SOC 2 aligned". There is no credential store,
+      because {{ product }} uses the session your colleague already signed in to. There
+      is nothing to breach.
+    </p>
+    <div class="card" style="overflow:hidden">
+      <table class="cmp">
+        <thead><tr>
+          <th></th><th>Cloud browser agents</th><th>Classic RPA</th>
+          <th class="us">{{ product }}</th>
+        </tr></thead>
+        <tbody>
+          <tr><td><strong>Where the browser runs</strong></td>
+              <td>Vendor's cloud</td><td>A dedicated bot VM</td>
+              <td class="us">Your own machine</td></tr>
+          <tr><td><strong>Credentials stored</strong></td>
+              <td>Yes — in their vault</td><td>Yes — in the orchestrator</td>
+              <td class="us">None, ever</td></tr>
+          <tr><td><strong>Works behind SSO / MFA</strong></td>
+              <td>Painful</td><td>Needs service accounts</td>
+              <td class="us">Yes — it's already signed in</td></tr>
+          <tr><td><strong>Triggers bot detection</strong></td>
+              <td>Often</td><td>Sometimes</td>
+              <td class="us">No — it's a real browser</td></tr>
+          <tr><td><strong>Data leaves your network</strong></td>
+              <td>Yes</td><td>Depends</td>
+              <td class="us">No</td></tr>
+          <tr><td><strong>Typical cost</strong></td>
+              <td>Per-credit, hard to forecast</td><td>$45–95k / year</td>
+              <td class="us">Per seat, flat</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="band-inner">
+  <h2 class="sec-title">Built for the people who have to sign off on it.</h2>
+  <div class="grid g3" style="margin-top:24px">
+    <div class="feat"><div class="ico">◷</div><h3>Every run on the record</h3>
+      <p>Who ran what, with which file, against which version, and what the target
+         system said back. Exportable for your auditors.</p></div>
+    <div class="feat"><div class="ico">⌘</div><h3>Run, author, approve — separately</h3>
+      <p>The person who runs payroll shouldn't be able to change what it does.
+         Three distinct permissions, not one.</p></div>
+    <div class="feat"><div class="ico">◎</div><h3>Never double-submits</h3>
+      <p>Records are tracked by a key from your own data. Stop a run halfway, resume it
+         tomorrow — nothing is entered twice.</p></div>
+    <div class="feat"><div class="ico">✋</div><h3>It stops when confused</h3>
+      <p>An unexpected screen halts the record and reports it. It never guesses on a
+         live form.</p></div>
+    <div class="feat"><div class="ico">▲</div><h3>Tells you when it's rotting</h3>
+      <p>When a vendor changes their screens, the success rate drops and you hear about
+         it — before the month-end run fails.</p></div>
+    <div class="feat"><div class="ico">⎙</div><h3>Proof for every record</h3>
+      <p>A screenshot of each submitted form, kept with the run. Useful far beyond
+         debugging.</p></div>
+  </div>
+</div>
+
+<div class="band">
+  <div class="band-inner" style="text-align:center">
+    <h2 class="sec-title" style="max-width:22ch; margin:0 auto 12px">
+      Give the week back to the people doing the typing.
+    </h2>
+    <p class="sec-lede" style="margin:0 auto 24px">
+      Set it up in an afternoon. Start with one painful process and see the hours come back.
+    </p>
+    <a href="/register" class="btn btn-primary" style="padding:11px 22px; font-size:15px">
+      Get started
+    </a>
+  </div>
+</div>
+{% endblock %}

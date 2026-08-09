@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data Entry — browser-node</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, "Segoe UI", Roboto, sans-serif; margin: 0;
+         background: #f5f7fa; color: #1f2937; font-size: 14px; }
+  header { background: #111827; color: #fff; padding: 14px 22px; }
+  header h1 { font-size: 15px; margin: 0; letter-spacing: .4px; }
+  header p { margin: 3px 0 0; font-size: 12px; color: #9ca3af; }
+  main { max-width: 860px; margin: 20px auto; padding: 0 16px 50px; }
+  .card { background: #fff; border: 1px solid #e2e6ec; border-radius: 6px;
+          padding: 18px 20px; margin-bottom: 16px; }
+  h2 { font-size: 13px; margin: 0 0 14px; text-transform: uppercase;
+       letter-spacing: .6px; color: #6b7280; }
+  label { display: block; font-size: 12px; color: #4b5563; margin: 12px 0 4px; font-weight: 600; }
+  select, input[type=file] { width: 100%; padding: 8px; border: 1px solid #d1d5db;
+                             border-radius: 4px; font-size: 13px; background: #fff; }
+  .row { display: flex; gap: 14px; }
+  .row > div { flex: 1; }
+  button { padding: 9px 18px; border-radius: 4px; border: none; font-size: 13px;
+           cursor: pointer; font-weight: 600; }
+  .primary { background: #2563eb; color: #fff; }
+  .primary:disabled { background: #9db8e8; cursor: not-allowed; }
+  .ghost { background: #fff; border: 1px solid #d1d5db; color: #374151; }
+  .status { padding: 10px 14px; border-radius: 5px; font-size: 13px; margin-bottom: 16px;
+            display: flex; align-items: center; gap: 9px; }
+  .ok   { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
+  .warn { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
+  .bad  { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 8px; }
+  .checkline { display: flex; align-items: center; gap: 8px; margin-top: 16px; font-size: 13px; }
+  .hint { font-size: 11.5px; color: #9ca3af; margin-top: 5px; }
+  .bar { height: 7px; background: #e5e7eb; border-radius: 4px; overflow: hidden; margin: 4px 0 14px; }
+  .bar > div { height: 100%; background: #2563eb; width: 0; transition: width .3s; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th { text-align: left; font-size: 10.5px; text-transform: uppercase; color: #6b7280;
+       border-bottom: 1px solid #e5e7eb; padding: 7px 8px; letter-spacing: .4px; }
+  td { padding: 7px 8px; border-bottom: 1px solid #f3f4f6; vertical-align: top; }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 10.5px;
+          font-weight: 700; text-transform: uppercase; letter-spacing: .3px; }
+  .p-submitted    { background: #d1fae5; color: #065f46; }
+  .p-failed       { background: #fee2e2; color: #991b1b; }
+  .p-pending      { background: #f3f4f6; color: #6b7280; }
+  .p-in_flight    { background: #dbeafe; color: #1e40af; }
+  .p-needs_review { background: #fef3c7; color: #92400e; }
+  .err { color: #b91c1c; font-size: 11.5px; }
+  a.ev { font-size: 11.5px; color: #2563eb; }
+  .summary { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+  .muted { color: #6b7280; font-weight: 400; font-size: 12.5px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Data Entry</h1>
+  <p>Fills forms in your own browser, then tells you what happened.</p>
+</header>
+
+<main>
+  <div id="browser-status" class="status warn">
+    <span class="dot" style="background:#d97706"></span><span>Checking browser…</span>
+  </div>
+
+  <div class="card">
+    <h2>1 · What to enter</h2>
+    <div class="row">
+      <div>
+        <label for="recipe">Task</label>
+        <select id="recipe"></select>
+        <div class="hint" id="recipe-hint">&nbsp;</div>
+      </div>
+      <div>
+        <label for="sample">Data file</label>
+        <select id="sample"></select>
+        <div class="hint">Or upload your own below.</div>
+      </div>
+    </div>
+    <label for="file">Upload a CSV (optional)</label>
+    <input type="file" id="file" accept=".csv">
+
+    <div class="checkline">
+      <input type="checkbox" id="dry"><label for="dry" style="margin:0">
+        Practice run — fill everything in but don't submit</label>
+    </div>
+
+    <div style="margin-top:18px; display:flex; gap:9px">
+      <button class="primary" id="run">Start</button>
+      <button class="ghost" id="reset-demo">Clear demo records</button>
+    </div>
+  </div>
+
+  <div class="card" id="results" style="display:none">
+    <h2>2 · What happened</h2>
+    <div class="summary" id="summary">Working…</div>
+    <div class="muted" id="submessage"></div>
+    <div class="bar"><div id="progress"></div></div>
+    <table>
+      <thead><tr><th style="width:110px">Record</th><th style="width:100px">Result</th>
+                 <th>Details</th><th style="width:70px">Proof</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div style="margin-top:14px" id="resume-wrap"></div>
+  </div>
+</main>
+
+<script>
+let currentBatch = null, poller = null, catalogue = [];
+
+const $ = (id) => document.getElementById(id);
+
+async function refreshStatus() {
+  try {
+    const s = await (await fetch('/api/status')).json();
+    const el = $('browser-status');
+    if (s.browser.connected) {
+      el.className = 'status ok';
+      el.innerHTML = '<span class="dot" style="background:#059669"></span>' +
+        `<span>Browser connected — ${s.browser.open_tabs} tab(s) open. Ready.</span>`;
+      $('run').disabled = false;
+    } else {
+      el.className = 'status bad';
+      el.innerHTML = '<span class="dot" style="background:#dc2626"></span>' +
+        '<span><b>Browser not open.</b> Double-click the “Data Entry Browser” ' +
+        'shortcut, sign in to the website, then refresh this page.</span>';
+      $('run').disabled = true;
+    }
+  } catch (e) { /* service starting */ }
+}
+
+async function loadOptions() {
+  catalogue = (await (await fetch('/api/recipes')).json()).recipes;
+  $('recipe').innerHTML = catalogue.map(r =>
+    `<option value="${r.id}">${r.description ? r.description.split('.')[0] : r.id}</option>`).join('');
+  updateHint();
+  const samples = (await (await fetch('/api/samples')).json()).samples;
+  $('sample').innerHTML = samples.map(s => `<option value="${s}">${s}</option>`).join('');
+}
+
+function updateHint() {
+  const r = catalogue.find(x => x.id === $('recipe').value);
+  $('recipe-hint').textContent = r
+    ? `Needs columns: ${r.inputs.map(i => i.name).join(', ')}`
+    : '';
+}
+$('recipe').onchange = updateHint;
+
+$('run').onclick = async () => {
+  const fd = new FormData();
+  fd.append('recipe_id', $('recipe').value);
+  fd.append('dry_run', $('dry').checked ? 'true' : 'false');
+  if ($('file').files.length) fd.append('file', $('file').files[0]);
+  else fd.append('sample', $('sample').value);
+
+  $('run').disabled = true;
+  $('results').style.display = 'block';
+  $('summary').textContent = 'Starting…';
+  $('submessage').textContent = '';
+  $('rows').innerHTML = '';
+  $('resume-wrap').innerHTML = '';
+
+  const res = await fetch('/api/batch', { method: 'POST', body: fd });
+  const data = await res.json();
+  if (!res.ok) {
+    $('summary').textContent = 'Could not start';
+    $('submessage').innerHTML = `<span class="err">${data.message}</span>`;
+    $('run').disabled = false;
+    return;
+  }
+  currentBatch = data.batch_id;
+  poller = setInterval(poll, 900);
+  poll();
+};
+
+$('reset-demo').onclick = async () => {
+  await fetch('http://127.0.0.1:8900/api/reset', { method: 'POST' });
+  $('reset-demo').textContent = 'Cleared ✓';
+  setTimeout(() => $('reset-demo').textContent = 'Clear demo records', 1500);
+};
+
+async function poll() {
+  const b = await (await fetch(`/api/batch/${currentBatch}`)).json();
+  const done = b.submitted + b.failed + b.needs_review;
+  $('progress').style.width = `${Math.round((done / b.total) * 100)}%`;
+
+  $('rows').innerHTML = b.rows.map(r => `
+    <tr>
+      <td><code>${r.row_key}</code></td>
+      <td><span class="pill p-${r.status}">${r.status.replace('_', ' ')}</span></td>
+      <td>${r.error ? `<span class="err">${escapeHtml(r.error)}</span>` : ''}</td>
+      <td>${r.evidence ? `<a class="ev" href="/api/evidence/${r.evidence}" target="_blank">view</a>` : ''}</td>
+    </tr>`).join('');
+
+  if (b.running || b.state === 'running') {
+    $('summary').textContent = `Working… ${done} of ${b.total} done`;
+    $('submessage').textContent = 'A tab is opening and closing in your browser for each record.';
+    return;
+  }
+
+  clearInterval(poller);
+  $('run').disabled = false;
+
+  if (b.state === 'halted') {
+    $('summary').textContent = 'Stopped early';
+    $('submessage').innerHTML = '<span class="err">The browser became unreachable. ' +
+      'Nothing further was entered. Reopen the Data Entry Browser and resume.</span>';
+  } else if (b.failed || b.needs_review) {
+    $('summary').textContent =
+      `Finished — ${b.submitted} entered, ${b.failed} failed` +
+      (b.needs_review ? `, ${b.needs_review} need checking` : '');
+    $('submessage').textContent =
+      'Failed records were not entered. Fix the data and resume to retry just those.';
+  } else {
+    $('summary').textContent = b.dry_run
+      ? `Practice run finished — ${b.submitted} of ${b.total} filled in correctly, nothing submitted`
+      : `All done — ${b.submitted} of ${b.total} entered successfully`;
+    $('submessage').textContent = b.dry_run
+      ? 'Untick “practice run” and start again to submit them for real.'
+      : 'Every record was entered. Click “view” to see proof of each one.';
+  }
+
+  if (b.remaining || b.failed || b.needs_review) {
+    $('resume-wrap').innerHTML = '<button class="ghost" id="resume">Resume — retry what didn\'t finish</button>';
+    $('resume').onclick = async () => {
+      await fetch(`/api/batch/${currentBatch}/resume`, { method: 'POST' });
+      $('run').disabled = true;
+      poller = setInterval(poll, 900);
+    };
+  }
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"]/g, c =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+
+loadOptions();
+refreshStatus();
+setInterval(refreshStatus, 5000);
+</script>
+</body>
+</html>

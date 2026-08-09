@@ -1,0 +1,75 @@
+{% extends "public.html" %}
+{% block title %}Security — {{ product }}{% endblock %}
+
+{% block body %}
+<div class="hero" style="padding-bottom:24px">
+  <h1 style="font-size:38px; max-width:20ch">The safest credential is the one we never have.</h1>
+  <p class="lede">
+    Most of this page is short, because most of the usual risks don't apply to an
+    architecture that never holds your secrets and never leaves your network.
+  </p>
+</div>
+
+<div class="band-inner" style="padding-top:0">
+  <div class="grid g2" style="gap:22px">
+    <div class="card card-pad">
+      <h3>No credential storage</h3>
+      <p style="color:var(--ink-3)">{{ product }} drives a browser your colleague has
+        already signed in to. There is no vault, no stored password, no service account,
+        and no secret to rotate or leak.</p>
+    </div>
+    <div class="card card-pad">
+      <h3>Nothing leaves your network</h3>
+      <p style="color:var(--ink-3)">The automation engine binds to localhost on the
+        user's own machine. The data in your spreadsheet goes from that machine straight
+        into your own system.</p>
+    </div>
+    <div class="card card-pad">
+      <h3>Separation of duties</h3>
+      <p style="color:var(--ink-3)">Run, author and approve are three distinct
+        permissions. Whoever executes a process cannot silently change what it does.</p>
+    </div>
+    <div class="card card-pad">
+      <h3>Immutable audit trail</h3>
+      <p style="color:var(--ink-3)">Sign-ins, runs, permission changes and exports are
+        appended to a log the application never updates or deletes. Exportable as CSV.</p>
+    </div>
+    <div class="card card-pad">
+      <h3>Versioned, immutable automations</h3>
+      <p style="color:var(--ink-3)">Published versions don't change underneath you.
+        "Which version entered that record in March?" has an answer.</p>
+    </div>
+    <div class="card card-pad">
+      <h3>It stops rather than guesses</h3>
+      <p style="color:var(--ink-3)">An unexpected screen halts that record and reports
+        it. Automation that improvises on a live form is a liability, not a feature.</p>
+    </div>
+  </div>
+
+  <div class="card card-pad" style="margin-top:24px">
+    <h3 style="margin-bottom:8px">Not double-submitting is a security property</h3>
+    <p style="color:var(--ink-2); max-width:72ch">
+      Every record is tracked by a key from your own data, and marked as in-flight
+      <em>before</em> it is submitted. If a machine dies mid-submit, that record is held
+      for a human to check rather than retried blindly. Duplicated entries in a system of
+      record are the most expensive failure this category has, and we treat it as a
+      correctness requirement rather than a nicety.
+    </p>
+  </div>
+
+  <div class="card card-pad" style="margin-top:16px">
+    <h3 style="margin-bottom:8px">Being straight about the trade-off</h3>
+    <p style="color:var(--ink-2); max-width:72ch">
+      Running in your colleague's browser is what removes the credential risk — and it
+      also means their machine has to be switched on. There are no unattended overnight
+      runs today. If you need scheduled processing at 3am, tell us; it's on the roadmap
+      and it will involve different trade-offs that we'd rather discuss than hide.
+    </p>
+  </div>
+
+  <p style="margin-top:24px; color:var(--ink-3); font-size:13px">
+    Self-hosted deployment, SSO, SCIM and signed security documentation are available on
+    the Enterprise plan. <a href="/pricing">See pricing</a>.
+  </p>
+</div>
+{% endblock %}

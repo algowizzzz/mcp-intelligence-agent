@@ -1,0 +1,54 @@
+id: book_delivery_pickup
+version: 1
+description: 'Books a courier collection on the Expand logistics portal. Give it one
+  row per collection: who to contact, the number to call, and how it is being paid
+  for. The portal only accepts phone numbers as 020-1234567 — anything else is rejected
+  at the form, so the run stops rather than booking the wrong thing.'
+entry_url: https://practice.expandtesting.com/form-validation
+key: contact_name
+inputs:
+- name: contact_name
+  label: Contact Name
+  required: true
+  example: Alice Recorder
+- name: contact_number
+  label: Contact number
+  required: true
+  example: '2026-11-20'
+  note: Must be 020-1234567 format — the portal rejects anything else.
+- name: pick_up_date
+  label: Pick-up date
+  required: true
+  example: '2026-11-24'
+  note: YYYY-MM-DD.
+- name: payment_method
+  label: Payment Method
+  required: true
+  example: cashondelivery
+preamble: []
+steps:
+- fill:
+    selector: input[name=ContactName]
+    value: '{contact_name}'
+- fill:
+    selector: input[name=contactnumber]
+    value: '{contact_number}'
+- fill:
+    selector: input[name=pickupdate]
+    value: '{pick_up_date}'
+- select:
+    selector: select[name=payment]
+    value: '{payment_method}'
+- click:
+    button: Register
+  submit: true
+- assert_text:
+    text: Thank you for validating
+    timeout: 15
+- capture:
+    name: evidence
+on_unexpected: halt
+name: Book a Delivery Pick-up
+category: Procurement
+target_system: Expand Logistics Portal
+minutes_saved: 3

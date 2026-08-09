@@ -1,0 +1,108 @@
+{% extends "layout.html" %}
+{% block title %}Home — {{ product }}{% endblock %}
+
+{% block body %}
+<div class="page-head">
+  <div>
+    <h1>Good to see you, {{ user.name.split(' ')[0] }}.</h1>
+    <div class="sub">Here's what's running and what needs you.</div>
+  </div>
+  <a href="/catalog" class="btn btn-primary">Browse automations</a>
+</div>
+
+{% if node.browser and node.browser.connected %}
+<div class="notice n-good">
+  <span class="dot" style="background:var(--good)"></span>
+  <span><strong>Data Entry Browser is open</strong> — {{ node.browser.open_tabs }} tab(s).
+    You're ready to run anything.</span>
+</div>
+{% else %}
+<div class="notice n-warn">
+  <span class="dot" style="background:var(--warn)"></span>
+  <span><strong>Data Entry Browser isn't open.</strong> Open it from your desktop
+    shortcut and sign in to the system you're automating, then refresh this page.</span>
+</div>
+{% endif %}
+
+<div class="grid g4" style="margin-bottom:18px">
+  <div class="card stat key">
+    <div class="label">Records entered</div>
+    <div class="value t-num">{{ stats.records_processed }}</div>
+    <div class="foot">last {{ stats.days }} days</div>
+  </div>
+  <div class="card stat">
+    <div class="label">Hours saved</div>
+    <div class="value t-num">{{ stats.hours_saved }}</div>
+    <div class="foot">at your recorded manual times</div>
+  </div>
+  <div class="card stat">
+    <div class="label">Success rate</div>
+    <div class="value t-num">{% if stats.success_rate is none %}—{% else %}{{ stats.success_rate }}%{% endif %}</div>
+    <div class="foot">{{ stats.failed }} record(s) failed</div>
+  </div>
+  <div class="card stat">
+    <div class="label">Needs checking</div>
+    <div class="value t-num">{{ stats.needs_review }}</div>
+    <div class="foot">{% if stats.needs_review %}<a href="/insights">Review now</a>{% else %}nothing outstanding{% endif %}</div>
+  </div>
+</div>
+
+{% if review %}
+<div class="card" style="margin-bottom:18px">
+  <div class="card-title"><h2>Needs your attention</h2>
+    <a href="/insights" style="font-size:13px">View all</a></div>
+  <table><tbody>
+    {% for r in review %}
+    <tr><td style="width:130px"><code>{{ r.row_key }}</code></td>
+        <td>{{ r.automation }}</td>
+        <td class="t-mut">{{ r.error }}</td>
+        <td style="width:80px"><a href="/runs/{{ r.run_id }}">Open</a></td></tr>
+    {% endfor %}
+  </tbody></table>
+</div>
+{% endif %}
+
+<div class="grid g2">
+  <div class="card">
+    <div class="card-title"><h2>Your automations</h2>
+      <a href="/catalog" style="font-size:13px">All {{ total_published }}</a></div>
+    {% if automations %}
+    <table><tbody>
+      {% for a in automations %}
+      <tr>
+        <td><a href="/automations/{{ a.id }}"><strong>{{ a.name }}</strong></a>
+            <div class="t-mut" style="font-size:12px">{{ a.target_system }}</div></td>
+        <td style="width:110px"><span class="badge b-mut">{{ a.category }}</span></td>
+      </tr>
+      {% endfor %}
+    </tbody></table>
+    {% else %}
+    <div class="empty"><h3>Nothing assigned yet</h3>
+      <p>An admin needs to grant you access to an automation.</p></div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <div class="card-title"><h2>Recent runs</h2>
+      <a href="/runs" style="font-size:13px">All runs</a></div>
+    {% if recent %}
+    <table><tbody>
+      {% for r in recent %}
+      <tr>
+        <td><a href="/runs/{{ r.id }}">{{ r.automation_name }}</a>
+            <div class="t-mut" style="font-size:12px">{{ r.started_at[:16].replace('T',' ') }}</div></td>
+        <td style="width:120px" class="t-num">
+          {% if r.status == 'running' %}<span class="badge b-acc">running</span>
+          {% elif r.failed %}<span class="badge b-warn">{{ r.submitted }}/{{ r.total }}</span>
+          {% else %}<span class="badge b-good">{{ r.submitted }}/{{ r.total }}</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody></table>
+    {% else %}
+    <div class="empty"><h3>No runs yet</h3>
+      <p>Pick an automation and give it a spreadsheet.</p></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends "layout.html" %}
+{% block title %}Automations — {{ product }}{% endblock %}
+
+{% block body %}
+<div class="page-head">
+  <div>
+    <h1>Automations</h1>
+    <div class="sub">{{ total }} available to you. Pick one, give it your file.</div>
+  </div>
+</div>
+
+<form method="get" action="/catalog" style="margin-bottom:14px">
+  <div class="row">
+    <input type="text" name="search" value="{{ search }}" style="max-width:340px"
+           placeholder="Search by name, system or category…">
+    {% if category %}<input type="hidden" name="category" value="{{ category }}">{% endif %}
+    <button class="btn btn-ghost" type="submit">Search</button>
+    {% if search or category %}<a href="/catalog" class="btn btn-ghost btn-sm">Clear</a>{% endif %}
+  </div>
+</form>
+
+<div class="chips" style="margin-bottom:6px">
+  <a href="/catalog{% if search %}?search={{ search }}{% endif %}"
+     class="chip {{ 'on' if not category }}">All</a>
+  {% for c in categories %}
+  <a class="chip {{ 'on' if category == c }}"
+     href="/catalog?category={{ c }}{% if search %}&search={{ search }}{% endif %}">
+     {{ c }} <span style="opacity:.6">{{ counts.get(c, 0) }}</span></a>
+  {% endfor %}
+</div>
+
+{% if not by_cat %}
+<div class="card"><div class="empty">
+  <h3>Nothing matches</h3>
+  <p>Try a different search, or clear the filters.</p>
+</div></div>
+{% endif %}
+
+{% for cat, items in by_cat.items() %}
+<div class="cat-head"><h2>{{ cat }}</h2><span class="n">{{ items|length }}</span></div>
+<div class="tiles">
+  {% for a in items %}
+  <a class="tile" href="/automations/{{ a.id }}">
+    <div class="row-between" style="align-items:flex-start">
+      <h3>{% if a.is_favourite %}<span title="Pinned"
+        style="color:var(--accent)">★</span> {% endif %}{{ a.name }}</h3>
+      {% if a.state == 'published' %}<span class="badge b-good">Ready</span>
+      {% else %}<span class="badge b-mut">Not recorded</span>{% endif %}
+    </div>
+    <div class="sum">{{ a.summary }}</div>
+    <div class="meta">
+      <span>{{ a.target_system }}</span><span>·</span>
+      <span>~{{ a.minutes_saved }} min saved / record</span>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% endfor %}
+{% endblock %}

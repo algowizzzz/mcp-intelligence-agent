@@ -1,0 +1,76 @@
+{% extends "layout.html" %}
+{% block title %}Runs — {{ product }}{% endblock %}
+
+{% block body %}
+<div class="page-head">
+  <div><h1>Runs</h1><div class="sub">Everything that has been run, by anyone.</div></div>
+</div>
+
+<div class="chips" style="margin-bottom:14px">
+  {% set keep = '&category=' ~ category ~ '&automation=' ~ automation ~ '&q=' ~ q %}
+  <a href="/runs?status={{ keep }}" class="chip {{ 'on' if not status }}">All</a>
+  <a href="/runs?status=running{{ keep }}" class="chip {{ 'on' if status=='running' }}">Running</a>
+  <a href="/runs?status=done{{ keep }}" class="chip {{ 'on' if status=='done' }}">Finished</a>
+  <a href="/runs?status=halted{{ keep }}" class="chip {{ 'on' if status=='halted' }}">Stopped</a>
+</div>
+
+<form method="get" action="/runs" class="card card-pad"
+      style="margin-bottom:14px; display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap">
+  <input type="hidden" name="status" value="{{ status }}">
+  <label class="field" style="margin:0; min-width:180px"><span>Category</span>
+    <select name="category" onchange="this.form.submit()">
+      <option value="">All categories</option>
+      {% for c in categories %}
+      <option value="{{ c }}" {% if category == c %}selected{% endif %}>{{ c }}</option>
+      {% endfor %}
+    </select></label>
+  <label class="field" style="margin:0; min-width:210px"><span>Automation</span>
+    <select name="automation" onchange="this.form.submit()">
+      <option value="">All automations</option>
+      {% for a in automations %}
+      <option value="{{ a.id }}" {% if automation == a.id %}selected{% endif %}>{{ a.name }}</option>
+      {% endfor %}
+    </select></label>
+  <label class="field" style="margin:0; min-width:200px"><span>Search
+      <span class="hint">— name or source file</span></span>
+    <input type="text" name="q" value="{{ q }}" placeholder="march-invoices.csv"></label>
+  <button class="btn btn-sm" type="submit">Filter</button>
+  {% if category or automation or q %}
+  <a class="btn btn-sm btn-ghost" href="/runs">Clear</a>
+  {% endif %}
+</form>
+
+<div class="card">
+  {% if items %}
+  <table>
+    <thead><tr>
+      <th>When</th><th>Automation</th><th>Who</th><th>Source</th><th>Result</th><th></th>
+    </tr></thead>
+    <tbody>
+    {% for r in items %}
+    <tr>
+      <td class="t-mut">{{ r.started_at[:16].replace('T',' ') }}</td>
+      <td><a href="/automations/{{ r.automation_id }}">{{ r.automation_name }}</a>
+          <div class="t-mut" style="font-size:12px">{{ r.category }}</div></td>
+      <td>{{ r.user_name }}</td>
+      <td class="t-mut">{{ r.source_name }}{% if r.dry_run %}
+          <span class="badge b-mut">practice</span>{% endif %}</td>
+      <td class="t-num">
+        {% if r.status == 'running' %}<span class="badge b-acc">running</span>
+        {% elif r.status == 'halted' %}<span class="badge b-bad">stopped</span>
+        {% elif r.failed %}<span class="badge b-warn">{{ r.submitted }} of {{ r.total }}</span>
+        {% else %}<span class="badge b-good">{{ r.submitted }} of {{ r.total }}</span>{% endif %}
+      </td>
+      <td><a href="/runs/{{ r.id }}">Open</a></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty"><h3>No runs yet</h3>
+    <p>Once someone runs an automation it'll show up here.</p>
+    <a href="/catalog" class="btn btn-ghost" style="margin-top:12px">Browse automations</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

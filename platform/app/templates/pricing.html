@@ -1,0 +1,98 @@
+{% extends "public.html" %}
+{% block title %}Pricing — {{ product }}{% endblock %}
+
+{% block body %}
+<div class="hero" style="padding-bottom:24px">
+  <h1 style="font-size:38px; max-width:20ch">Priced per person, not per robot.</h1>
+  <p class="lede">
+    You can forecast this. Bot licences and execution credits are designed so that you
+    can't — and so that success costs you more.
+  </p>
+</div>
+
+<div class="band-inner" style="padding-top:0">
+  <div class="grid g3">
+    <div class="card price-card">
+      <h3>Team</h3>
+      <p style="color:var(--ink-3); font-size:13px">For one department getting started.</p>
+      <div class="amt">$49<span class="per"> / person / month</span></div>
+      <ul>
+        <li>Up to 10 published automations</li>
+        <li>Unlimited runs and records</li>
+        <li>Run history and proof screenshots</li>
+        <li>Practice runs and safe resume</li>
+        <li>Email support</li>
+      </ul>
+      <a href="/register" class="btn btn-ghost">Get started</a>
+    </div>
+
+    <div class="card price-card feature">
+      <div class="row-between">
+        <h3>Business</h3><span class="badge b-acc">Most chosen</span>
+      </div>
+      <p style="color:var(--ink-3); font-size:13px">For rolling out across teams.</p>
+      <div class="amt">$99<span class="per"> / person / month</span></div>
+      <ul>
+        <li>Unlimited automations</li>
+        <li>Run · author · approve permissions</li>
+        <li>Approval gates before submission</li>
+        <li>Insights: hours saved, failure trends</li>
+        <li>Audit log with CSV export</li>
+        <li>SSO (SAML / OIDC)</li>
+      </ul>
+      <a href="/register" class="btn btn-primary">Get started</a>
+    </div>
+
+    <div class="card price-card">
+      <h3>Enterprise</h3>
+      <p style="color:var(--ink-3); font-size:13px">For regulated environments.</p>
+      <div class="amt">Custom</div>
+      <ul>
+        <li>Everything in Business</li>
+        <li>Self-hosted, inside your network</li>
+        <li>SCIM provisioning</li>
+        <li>Custom retention and data residency</li>
+        <li>Named support and onboarding</li>
+        <li>Security review and DPA</li>
+      </ul>
+      <a href="/register" class="btn btn-ghost">Talk to us</a>
+    </div>
+  </div>
+
+  <div class="card card-pad" style="margin-top:26px">
+    <h3 style="margin-bottom:8px">Why not per-execution?</h3>
+    <p style="color:var(--ink-2); max-width:70ch">
+      Because it punishes you for using it. Credit models mean every new process needs a
+      business case against a number nobody can predict, and finance gets a bill that
+      moves every month. We charge for the people who use it — which is also, roughly,
+      the value you get back.
+    </p>
+  </div>
+
+  <div style="margin-top:30px">
+    <h2 class="sec-title" style="font-size:22px">Questions we get asked</h2>
+    <div class="grid g2" style="margin-top:16px">
+      <div class="card card-pad">
+        <h3>Do you store our passwords?</h3>
+        <p style="color:var(--ink-3)">No. Automations run in a browser your colleague has
+          already signed in to. There is no credential vault in the product.</p>
+      </div>
+      <div class="card card-pad">
+        <h3>Does it work with our SSO and MFA?</h3>
+        <p style="color:var(--ink-3)">Yes, because it never signs in. Your team
+          authenticates exactly as they do today and the automation uses that session.</p>
+      </div>
+      <div class="card card-pad">
+        <h3>What if the vendor changes their screens?</h3>
+        <p style="color:var(--ink-3)">The affected automation starts failing visibly and
+          its success rate drops in Insights. You'll know before month-end, not during it.</p>
+      </div>
+      <div class="card card-pad">
+        <h3>Can it run overnight?</h3>
+        <p style="color:var(--ink-3)">Not today — it runs in your colleague's browser, so
+          their machine needs to be on. Scheduled unattended runs are on the roadmap.</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

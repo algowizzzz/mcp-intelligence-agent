@@ -1,0 +1,4 @@
+supplier_invoice_reference,remittance_reference,payment_method,amount_paid,payment_date
+SUP-ZS3X-2,REM-ZS3X-2,SWIFT,1122.00,2026-10-22
+SUP-ZS3X-3,REM-ZS3X-3,SWIFT,1233.00,2026-10-23
+SUP-ZS3X-4,REM-ZS3X-4,SWIFT,1344.00,2026-10-24

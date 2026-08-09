@@ -1,0 +1,141 @@
+{% extends "layout.html" %}
+{% block title %}Run — {{ run.automation_name }}{% endblock %}
+
+{% block body %}
+<div class="page-head">
+  <div>
+    <div style="font-size:12px; color:var(--ink-4); margin-bottom:4px">
+      <a href="/runs">Runs</a> / <a href="/automations/{{ run.aid }}">{{ run.automation_name }}</a></div>
+    <h1 id="headline">Working…</h1>
+    <div class="sub" id="subline">
+      Started {{ run.started_at[:16].replace('T',' ') }} by {{ run.user_name }}
+      {% if run.dry_run %}· practice run{% endif %}
+      {% if run.source_name %}· {{ run.source_name }}{% endif %}
+    </div>
+  </div>
+  <div id="actions"></div>
+</div>
+
+<div class="grid g4" style="margin-bottom:16px">
+  <div class="card stat"><div class="label">Entered</div>
+    <div class="value t-num" id="s-submitted">{{ run.submitted }}</div>
+    <div class="foot">of {{ run.total }}</div></div>
+  <div class="card stat"><div class="label">Failed</div>
+    <div class="value t-num" id="s-failed">{{ run.failed }}</div>
+    <div class="foot">not entered</div></div>
+  <div class="card stat"><div class="label">Needs checking</div>
+    <div class="value t-num" id="s-review">{{ run.needs_review }}</div>
+    <div class="foot">verify before retrying</div></div>
+  <div class="card stat"><div class="label">Time saved</div>
+    <div class="value t-num" id="s-saved">{{ run.submitted * run.minutes_saved }}</div>
+    <div class="foot">minutes</div></div>
+</div>
+
+<div class="card">
+  <div class="card-title"><h2>Records</h2>
+    <span class="t-mut" style="font-size:12.5px" id="progress-text"></span></div>
+  <div style="padding:0 20px"><div class="bar" style="margin:12px 0"><i id="bar"></i></div></div>
+  <table>
+    <thead><tr><th style="width:150px">Record</th><th style="width:120px">Result</th>
+      <th>Details</th><th style="width:80px">Proof</th></tr></thead>
+    <tbody id="rows">
+      {% for r in rows %}
+      <tr>
+        <td><code>{{ r.row_key }}</code></td>
+        <td><span class="badge b-mut">{{ r.status }}</span></td>
+        <td class="t-mut">{{ r.error or '' }}</td>
+        <td>{% if r.evidence %}<a href="/evidence/{{ r.evidence }}" target="_blank">view</a>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const RUN_ID = "{{ run.id }}";
+const MINUTES = {{ run.minutes_saved }};
+const DRY = {{ 'true' if run.dry_run else 'false' }};
+let timer = null;
+
+const cls = { submitted: 'b-good', failed: 'b-bad', needs_review: 'b-warn',
+              in_flight: 'b-acc', pending: 'b-mut' };
+
+// A needs-review row can only be closed by a person who has checked the target
+// system. 'It landed' and 'not there' mean opposite things to the record count, so
+// they are two explicit buttons rather than one ambiguous "resolve".
+function resolveButtons(key) {
+  return `<div style="margin-top:6px; display:flex; gap:5px">
+    <form method="post" action="/runs/${RUN_ID}/rows/${encodeURIComponent(key)}/resolve">
+      <input type="hidden" name="outcome" value="landed">
+      <button class="btn btn-sm btn-ghost" type="submit">It landed</button></form>
+    <form method="post" action="/runs/${RUN_ID}/rows/${encodeURIComponent(key)}/resolve">
+      <input type="hidden" name="outcome" value="retry">
+      <button class="btn btn-sm btn-ghost" type="submit">Not there</button></form>
+  </div>`;
+}
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"]/g,
+    c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+}
+
+async function poll() {
+  const res = await fetch(`/api/runs/${RUN_ID}/status`);
+  if (!res.ok) return;
+  const r = await res.json();
+  const done = r.submitted + r.failed + r.needs_review;
+
+  document.getElementById('s-submitted').textContent = r.submitted;
+  document.getElementById('s-failed').textContent = r.failed;
+  document.getElementById('s-review').textContent = r.needs_review;
+  document.getElementById('s-saved').textContent = DRY ? 0 : r.submitted * MINUTES;
+  document.getElementById('bar').style.width = Math.round(done / r.total * 100) + '%';
+  document.getElementById('progress-text').textContent = `${done} of ${r.total}`;
+
+  document.getElementById('rows').innerHTML = (r.rows || []).map(row => `
+    <tr><td><code>${esc(row.row_key)}</code></td>
+      <td><span class="badge ${cls[row.status] || 'b-mut'}">${esc(row.status).replace('_',' ')}</span></td>
+      <td class="t-mut">${esc(row.error)}</td>
+      <td>${row.evidence ? `<a href="/evidence/${esc(row.evidence)}" target="_blank">view</a>` : ''}
+        ${row.status === 'needs_review' ? resolveButtons(row.row_key) : ''}</td>
+    </tr>`).join('');
+
+  const head = document.getElementById('headline');
+  const sub  = document.getElementById('subline');
+
+  if (r.status === 'running') {
+    head.textContent = `Working… ${done} of ${r.total} done`;
+    sub.textContent = 'A tab is opening and closing in your browser for each record.';
+    return;
+  }
+
+  clearInterval(timer);
+  if (r.status === 'halted') {
+    head.textContent = 'Stopped early';
+    sub.textContent = 'The browser became unreachable, so nothing further was entered. ' +
+                      'Reopen the Data Entry Browser and resume.';
+  } else if (r.failed || r.needs_review) {
+    head.textContent = `Finished — ${r.submitted} entered, ${r.failed} failed`;
+    sub.textContent = 'Failed records were not entered. Fix the data and resume to retry just those.';
+  } else if (DRY) {
+    head.textContent = `Practice run finished — ${r.submitted} of ${r.total} filled in`;
+    sub.textContent = 'Nothing was submitted. Run again without practice mode to enter them for real.';
+  } else {
+    head.textContent = `All done — ${r.submitted} of ${r.total} entered`;
+    sub.textContent = 'Every record went in. Open “view” on any row to see proof.';
+  }
+
+  if (r.remaining || r.failed || r.needs_review) {
+    document.getElementById('actions').innerHTML =
+      `<form method="post" action="/runs/${RUN_ID}/resume">
+         <button class="btn btn-ghost" type="submit">Resume — retry what didn't finish</button>
+       </form>`;
+  }
+}
+
+poll();
+timer = setInterval(poll, 1200);
+</script>
+{% endblock %}

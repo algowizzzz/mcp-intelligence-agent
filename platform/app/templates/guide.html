@@ -1,0 +1,142 @@
+{% extends "layout.html" %}
+{% block title %}How it works — {{ product }}{% endblock %}
+
+{% block body %}
+<div class="page-head">
+  <div><h1>How Understudy works</h1>
+    <div class="sub">The same explanation you read before signing up — kept here,
+      because it is the bit people need again on day three.</div></div>
+  <a class="btn btn-primary" href="/catalog">Browse automations</a>
+</div>
+
+{% if first_visit %}
+<div class="notice n-info">
+  <span class="dot" style="background:var(--accent)"></span>
+  <span><strong>Welcome{% if user %}, {{ user.name.split(' ')[0] }}{% endif %}.</strong>
+    Five minutes here will save you asking someone later. When you're ready,
+    <a href="/catalog">pick an automation</a> and start with a practice run.</span>
+</div>
+{% endif %}
+
+<div class="card card-pad" style="margin-bottom:18px">
+  <h2 style="margin-top:0">It runs in your browser, not ours</h2>
+  <p style="color:var(--ink-2); max-width:70ch">
+    Understudy does the typing in the browser already open on your machine, in the
+    session you already signed in to. That is why it works on systems with no API,
+    behind single sign-on, behind multi-factor — and why nobody has to hand over a
+    password for it to work.
+  </p>
+</div>
+
+<div class="grid g4" style="margin-bottom:18px">
+  <div class="card card-pad">
+    <div class="badge b-mut" style="margin-bottom:8px">Step 1</div>
+    <h3 style="margin:0 0 6px">Open the Data Entry Browser</h3>
+    <p style="color:var(--ink-3); font-size:13px; margin:0">
+      The shortcut on your desktop. Sign in to the system you're working in, the
+      way you normally would. Leave it open.</p>
+  </div>
+  <div class="card card-pad">
+    <div class="badge b-mut" style="margin-bottom:8px">Step 2</div>
+    <h3 style="margin:0 0 6px">Pick a task, give it your file</h3>
+    <p style="color:var(--ink-3); font-size:13px; margin:0">
+      One row per record. Every automation offers a
+      <strong>sample file</strong> with the right columns already set up.</p>
+  </div>
+  <div class="card card-pad">
+    <div class="badge b-mut" style="margin-bottom:8px">Step 3</div>
+    <h3 style="margin:0 0 6px">Watch it work</h3>
+    <p style="color:var(--ink-3); font-size:13px; margin:0">
+      It fills the forms in front of you. You can see exactly what it is doing,
+      and stop it at any point.</p>
+  </div>
+  <div class="card card-pad">
+    <div class="badge b-mut" style="margin-bottom:8px">Step 4</div>
+    <h3 style="margin:0 0 6px">Get a straight answer</h3>
+    <p style="color:var(--ink-3); font-size:13px; margin:0">
+      Row by row: entered, failed, or needs checking — each with a screenshot of
+      what the system actually said.</p>
+  </div>
+</div>
+
+<div class="grid g2" style="margin-bottom:18px">
+  <div class="card card-pad">
+    <h2 style="margin-top:0">Start with a practice run</h2>
+    <p style="color:var(--ink-2)">
+      Every automation has a <strong>practice run</strong> tick-box. It fills every
+      form in exactly as a real run would and then <strong>submits nothing</strong>.
+    </p>
+    <p style="color:var(--ink-2); margin-bottom:0">
+      Use it the first time you run anything, and any time the target system has
+      been updated. It costs you two minutes and it is the difference between
+      finding a problem in a screenshot and finding it in your ledger.
+    </p>
+  </div>
+  <div class="card card-pad">
+    <h2 style="margin-top:0">What it will never do</h2>
+    <ul style="color:var(--ink-2); padding-left:18px; margin-bottom:0">
+      <li style="margin-bottom:8px"><strong>Enter the same record twice.</strong>
+        Rows are identified by a column in your file, so a stopped run resumes
+        without re-entering anything.</li>
+      <li style="margin-bottom:8px"><strong>Guess when it's confused.</strong>
+        If a page doesn't look the way it should, it stops and asks rather than
+        pressing on.</li>
+      <li><strong>Claim success it can't prove.</strong> A record counts as
+        entered only when the system says so, and the screenshot is kept.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="grid g2" style="margin-bottom:18px">
+  <div class="card card-pad">
+    <h2 style="margin-top:0">When something goes wrong</h2>
+    <p style="color:var(--ink-2)">
+      A failed row tells you which record, what the system said, and shows you the
+      screen at the moment it happened. Rows marked <strong>needs checking</strong>
+      are ones where we could not safely decide on your behalf — usually because a
+      run was interrupted mid-record.
+    </p>
+    <p style="color:var(--ink-2); margin-bottom:0">
+      Look at those yourself and mark them resolved. We will not retry them
+      blindly, because a blind retry is how a payment gets made twice.
+    </p>
+  </div>
+  <div class="card card-pad">
+    <h2 style="margin-top:0">Teaching a new automation</h2>
+    <p style="color:var(--ink-2)">
+      You don't need an engineer. Open <a href="/assistant">Assistant</a>, press
+      record, and do the job once the way you always do. We capture the steps and
+      turn every value you typed into a column, so it works for a whole
+      spreadsheet rather than the one record you recorded.
+    </p>
+    <p style="color:var(--ink-2); margin-bottom:0">
+      Nothing is published until you have read the steps back and named it.
+      If you'd rather write it yourself, you can upload a recipe file instead.
+    </p>
+  </div>
+</div>
+
+<div class="card card-pad">
+  <h2 style="margin-top:0">Built for the people who sign off on it</h2>
+  <div class="grid g3" style="margin-top:12px">
+    <div>
+      <h3 style="margin:0 0 6px">Every run on the record</h3>
+      <p style="color:var(--ink-3); font-size:13px; margin:0">
+        Who ran what, when, with which file, and what happened to each row.
+        Exportable for your auditors.</p>
+    </div>
+    <div>
+      <h3 style="margin:0 0 6px">Run, author, approve — separately</h3>
+      <p style="color:var(--ink-3); font-size:13px; margin:0">
+        Whoever runs a process can't silently change it. Sign-off can be required,
+        and a requester can't approve their own run.</p>
+    </div>
+    <div>
+      <h3 style="margin:0 0 6px">Nothing is ever deleted</h3>
+      <p style="color:var(--ink-3); font-size:13px; margin:0">
+        Automations retire rather than disappear, and every version stays on the
+        record — so a run from six months ago is still explainable.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

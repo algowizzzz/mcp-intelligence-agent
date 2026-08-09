@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ code }} — {{ product }}</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<div class="auth-wrap">
+  <div class="auth-card">
+    <a href="/" class="auth-brand" style="text-decoration:none">
+      <div class="brand-mark">U</div>
+      <div class="brand-name" style="color:var(--ink)">{{ product }}</div>
+    </a>
+    <div class="card" style="text-align:center">
+      <div style="font-size:34px; font-weight:680; color:var(--ink-4)">{{ code }}</div>
+      <p style="color:var(--ink-2); margin:8px 0 18px">
+        {{ detail or "Something went wrong." }}</p>
+      <a href="/home" class="btn btn-ghost">Back to home</a>
+    </div>
+  </div>
+</div>
+</body>
+</html>

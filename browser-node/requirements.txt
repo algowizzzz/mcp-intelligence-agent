@@ -1,0 +1,8 @@
+# browser-node — runs on the END USER's machine, not the server.
+# No Playwright browser download needed: we attach to the user's real Chrome
+# over CDP, so `playwright install` (~500MB) is deliberately NOT required.
+fastapi>=0.110
+uvicorn[standard]>=0.27
+playwright>=1.40
+pyyaml>=6.0
+python-multipart>=0.0.9

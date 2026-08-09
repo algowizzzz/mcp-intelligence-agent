@@ -1,0 +1,139 @@
+{% extends "layout.html" %}
+{% block title %}Users &amp; access — {{ product }}{% endblock %}
+
+{% block body %}
+<div class="page-head">
+  <div><h1>Users &amp; access</h1>
+    <div class="sub">Who's here, and what they're allowed to do.</div></div>
+  <a href="/admin/audit" class="btn btn-ghost">Audit log</a>
+</div>
+
+{% if request.query_params.get('invited') %}
+<div class="notice n-good"><span class="dot" style="background:var(--good)"></span>
+  <span><strong>Invitation created.</strong> Send them this link:
+    <code>/register?token={{ request.query_params.get('invited') }}</code></span></div>
+{% endif %}
+
+<div class="grid g2" style="margin-bottom:18px">
+  <div class="card">
+    <div class="card-title"><h2>People</h2><span class="t-mut" style="font-size:12.5px">
+      {{ users|length }}</span></div>
+    <table>
+      <thead><tr><th>Name</th><th>Role</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+      {% for u in users %}
+      <tr>
+        <td><strong>{{ u.name }}</strong>
+          <div class="t-mut" style="font-size:12px">{{ u.email }}</div></td>
+        <td>
+          {% if u.role == 'owner' %}<span class="badge b-acc">owner</span>
+          {% else %}
+          <form method="post" action="/admin/users/{{ u.id }}/role" style="display:inline">
+            <select name="role" onchange="this.form.submit()" style="width:auto; padding:3px 7px">
+              <option value="member" {{ 'selected' if u.role=='member' }}>member</option>
+              <option value="admin"  {{ 'selected' if u.role=='admin' }}>admin</option>
+            </select>
+          </form>
+          {% endif %}
+        </td>
+        <td>{% if u.status == 'active' %}<span class="badge b-good">active</span>
+            {% else %}<span class="badge b-bad">suspended</span>{% endif %}</td>
+        <td>
+          {% if u.role != 'owner' %}
+          <form method="post" action="/admin/users/{{ u.id }}/status">
+            <input type="hidden" name="status"
+                   value="{{ 'suspended' if u.status=='active' else 'active' }}">
+            <button class="btn btn-sm {{ 'btn-danger' if u.status=='active' else 'btn-ghost' }}"
+                    type="submit">{{ 'Suspend' if u.status=='active' else 'Restore' }}</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="stack">
+    <div class="card">
+      <div class="card-title"><h2>Invite someone</h2></div>
+      <div class="card-pad">
+        <p style="color:var(--ink-3); font-size:13px">
+          Registration is invitation-only — an internal tool shouldn't accept anyone with
+          the link.</p>
+        <form method="post" action="/admin/invite">
+          <label class="field"><span>Work email</span>
+            <input type="email" name="email" required placeholder="name@company.com"></label>
+          <label class="field"><span>Role</span>
+            <select name="role"><option value="member">Member</option>
+              <option value="admin">Admin</option></select></label>
+          <button class="btn btn-primary" type="submit">Create invitation</button>
+        </form>
+      </div>
+    </div>
+
+    {% if invites %}
+    <div class="card">
+      <div class="card-title"><h2>Pending invitations</h2></div>
+      <table><tbody>
+        {% for i in invites %}
+        <tr><td>{{ i.email }}<div class="t-mut" style="font-size:12px">{{ i.role }}</div></td>
+            <td class="t-mut" style="font-size:12px"><code>/register?token={{ i.token }}</code></td>
+        </tr>
+        {% endfor %}
+      </tbody></table>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title"><h2>Grant access to an automation</h2></div>
+  <div class="card-pad">
+    <p style="color:var(--ink-3); font-size:13px">
+      Members only see automations they've been granted. Run, author and approve are
+      separate on purpose — whoever runs a process shouldn't be able to change it.
+      Admins and the owner hold all three implicitly.
+    </p>
+    <form method="post" action="/admin/grants">
+      <div class="grid g2">
+        <label class="field"><span>Person</span>
+          <select name="user_id" required>
+            {% for u in users %}{% if u.role == 'member' %}
+            <option value="{{ u.id }}">{{ u.name }} — {{ u.email }}</option>{% endif %}{% endfor %}
+          </select></label>
+        <label class="field"><span>Automation</span>
+          <select name="automation_id" required>
+            {% for a in automations %}
+            <option value="{{ a.id }}">{{ a.category }} · {{ a.name }}</option>{% endfor %}
+          </select></label>
+      </div>
+      <div class="row" style="gap:22px; margin-bottom:14px">
+        <label class="check" style="margin:0"><input type="checkbox" name="can_run" checked>
+          <span>Run</span></label>
+        <label class="check" style="margin:0"><input type="checkbox" name="can_author">
+          <span>Edit the steps</span></label>
+        <label class="check" style="margin:0"><input type="checkbox" name="can_approve">
+          <span>Approve gated actions</span></label>
+      </div>
+      <button class="btn btn-primary" type="submit">Save access</button>
+      <span class="t-mut" style="font-size:12.5px; margin-left:10px">
+        Unticking all three removes access.</span>
+    </form>
+  </div>
+
+  {% if grants %}
+  <table>
+    <thead><tr><th>Person</th><th>Automation</th><th>Run</th><th>Author</th><th>Approve</th></tr></thead>
+    <tbody>
+      {% for g in grants %}
+      <tr><td>{{ g.user_name }}</td><td>{{ g.automation_name }}</td>
+        <td>{{ '✓' if g.can_run else '—' }}</td>
+        <td>{{ '✓' if g.can_author else '—' }}</td>
+        <td>{{ '✓' if g.can_approve else '—' }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</div>
+{% endblock %}

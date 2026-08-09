@@ -1,0 +1,146 @@
+{% extends "layout.html" %}
+{% block title %}Schedules — {{ product }}{% endblock %}
+
+{% block body %}
+<div class="page-head">
+  <div><h1>Schedules</h1>
+    <div class="sub">Drop the latest export in, and it enters only what's new.</div></div>
+</div>
+
+{% if error %}
+<div class="notice n-warn"><span class="dot" style="background:var(--warn)"></span>
+  <span>{{ error }}</span></div>
+{% endif %}
+
+{% if not (node.browser and node.browser.connected) %}
+<div class="notice n-warn"><span class="dot" style="background:var(--warn)"></span>
+  <span><strong>No Data Entry Browser is open.</strong> Schedules will wait rather than
+    fail, and run as soon as one is available.</span></div>
+{% endif %}
+
+<div class="card">
+  {% if items %}
+  <table>
+    <thead><tr><th>Schedule</th><th>When</th><th>Next</th><th>Last result</th>
+      <th style="width:250px"></th></tr></thead>
+    <tbody>
+    {% for s in items %}
+    <tr>
+      <td><strong>{{ s.name }}</strong>
+        <div class="t-mut" style="font-size:12px">{{ s.automation_name }} ·
+          {{ s.source_name }} · {{ s.entered }} entered so far</div></td>
+      <td>{{ s.when }}
+        {% if not s.enabled %}<div><span class="badge b-mut">paused</span></div>{% endif %}
+        {% if s.state == 'waiting_for_browser' %}
+        <div><span class="badge b-warn">waiting for browser</span></div>{% endif %}
+        {% if s.state == 'running' %}<div><span class="badge b-acc">running</span></div>{% endif %}
+      </td>
+      <td class="t-mut">{{ (s.next_due_at or '')[:16].replace('T',' ') }}</td>
+      <td class="t-mut">{{ s.last_note or '—' }}
+        {% if s.last_run_id %}<div><a href="/runs/{{ s.last_run_id }}">Open run</a></div>{% endif %}
+      </td>
+      <td>
+        <div class="row" style="gap:6px; flex-wrap:wrap">
+          <form method="post" action="/schedules/{{ s.id }}/run">
+            <button class="btn btn-sm btn-primary" type="submit">Run now</button></form>
+          <form method="post" action="/schedules/{{ s.id }}/toggle">
+            <button class="btn btn-sm btn-ghost" type="submit">
+              {{ 'Resume' if not s.enabled else 'Pause' }}</button></form>
+          <form method="post" action="/schedules/{{ s.id }}/replace"
+                enctype="multipart/form-data" style="display:flex; gap:5px">
+            <input type="file" name="file" accept=".csv"
+                   style="width:120px; padding:3px; font-size:11px"
+                   onchange="this.form.submit()">
+          </form>
+          <form method="post" action="/schedules/{{ s.id }}/delete">
+            <button class="btn btn-sm btn-danger" type="submit">Delete</button></form>
+        </div>
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty"><h3>No schedules yet</h3>
+    <p>Set one up below to run an automation on a regular basis.</p></div>
+  {% endif %}
+</div>
+
+<div class="grid g2" style="margin-top:18px">
+  <div class="card">
+    <div class="card-title"><h2>New schedule</h2></div>
+    <div class="card-pad">
+      {% if runnable %}
+      <form method="post" action="/schedules" enctype="multipart/form-data">
+        <label class="field"><span>Automation</span>
+          <select name="automation_id" required>
+            {% for a in runnable %}
+            <option value="{{ a.id }}">{{ a.category }} · {{ a.name }}</option>{% endfor %}
+          </select></label>
+        <label class="field"><span>Name it <span class="hint">— optional</span></span>
+          <input type="text" name="name" placeholder="Daily invoice load"></label>
+        <div class="grid g2" style="gap:12px">
+          <label class="field"><span>How often</span>
+            <select name="cadence">
+              {% for c in cadences %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+            </select></label>
+          <label class="field"><span>At</span>
+            <input type="text" name="at_time" value="09:00" placeholder="09:00"></label>
+        </div>
+        <div class="grid g2" style="gap:12px">
+          <label class="field"><span>Day <span class="hint">— weekly only</span></span>
+            <select name="day_of_week">
+              {% for d in weekdays %}<option value="{{ loop.index0 }}">{{ d }}</option>{% endfor %}
+            </select></label>
+          <label class="field"><span>Date <span class="hint">— monthly only</span></span>
+            <input type="text" name="day_of_month" value="1"></label>
+        </div>
+        <label class="field"><span>The file it reads
+            <span class="hint">— replace it any time; only new rows get entered</span></span>
+          <input type="file" name="file" accept=".csv" required></label>
+        <button class="btn btn-primary" type="submit">Create schedule</button>
+      </form>
+      {% else %}
+      <div class="empty"><h3>Nothing to schedule yet</h3>
+        <p>Record an automation first, then it can run on a timer.</p>
+        <a href="/assistant" class="btn btn-ghost" style="margin-top:12px">Teach one</a></div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="stack">
+    <div class="card card-pad">
+      <h3 style="margin-bottom:8px">How this works, and what it won't do</h3>
+      <p style="color:var(--ink-2); font-size:13.5px">
+        A schedule runs against a browser that is <strong>already signed in</strong>.
+        If none is open when it's due, it waits and tells you — it never fails silently
+        and never asks you for a password.
+      </p>
+      <p style="color:var(--ink-2); font-size:13.5px; margin:0">
+        Which means it won't run at 3am on a closed laptop. That's the deliberate cost
+        of never holding your credentials.
+      </p>
+    </div>
+
+    <div class="card card-pad">
+      <h3 style="margin-bottom:8px">For genuinely unattended runs</h3>
+      <p style="color:var(--ink-2); font-size:13.5px; margin:0">
+        Use a <strong>shared runner</strong>: one always-on machine your IT owns, signed
+        in to the target systems once, with the Data Entry Browser left open. Point
+        {{ product }} at it and schedules fire around the clock — still your browser,
+        still your login, still no password stored anywhere in this product.
+      </p>
+    </div>
+
+    <div class="card card-pad">
+      <h3 style="margin-bottom:8px">Only what's new</h3>
+      <p style="color:var(--ink-2); font-size:13.5px; margin:0">
+        Each run re-reads the file and skips rows this schedule has already entered.
+        So the workflow is simply: drop today's export in, and only the new lines go
+        through. Failed rows are retried next time; anything needing a human check is
+        left alone.
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

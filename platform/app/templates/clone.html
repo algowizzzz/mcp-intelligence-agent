@@ -1,0 +1,64 @@
+{% extends "layout.html" %}
+{% block title %}Clone — {{ a.name }}{% endblock %}
+
+{% block body %}
+<div class="page-head">
+  <div><h1>Clone “{{ a.name }}”</h1>
+    <div class="sub">Change what you need and publish it as a separate automation.
+      The original keeps working exactly as it does now.</div></div>
+  <a class="btn" href="/automations/{{ a.id }}">Cancel</a>
+</div>
+
+{% if error %}
+<div class="notice n-bad"><span class="dot" style="background:var(--bad)"></span>
+  <span>{{ error }}</span></div>
+{% endif %}
+
+<div class="grid g2">
+  <div class="card">
+    <div class="card-title"><h2>The recipe</h2></div>
+    <form method="post" action="/assistant/upload">
+      <textarea name="pasted" rows="26" spellcheck="false"
+                style="width:100%; border:0; border-top:1px solid var(--line);
+                       padding:14px 16px; font-family:ui-monospace,SFMono-Regular,
+                       Menlo,monospace; font-size:12px; line-height:1.6;
+                       resize:vertical">{{ recipe_yaml }}</textarea>
+      <div class="card-pad" style="border-top:1px solid var(--line)">
+        <button class="btn btn-primary" type="submit">Check and publish as new</button>
+        <span class="t-mut" style="font-size:12.5px; margin-left:10px">
+          It's validated before anything is saved.</span>
+      </div>
+    </form>
+  </div>
+
+  <div class="stack">
+    <div class="card card-pad">
+      <h3 style="margin-bottom:8px">Change the <code>id</code> and <code>name</code></h3>
+      <p style="color:var(--ink-2); font-size:13px; margin:0">
+        They've been suffixed with <code>_copy</code> so this publishes alongside the
+        original instead of replacing it. Give it a name your team will recognise.
+      </p>
+    </div>
+    <div class="card card-pad">
+      <h3 style="margin-bottom:8px">Rules it must still follow</h3>
+      <ul style="color:var(--ink-2); font-size:13px; padding-left:18px; margin:0">
+        <li style="margin-bottom:6px">Exactly one step marked <code>submit: true</code>
+          — it's where a practice run stops.</li>
+        <li style="margin-bottom:6px"><code>key</code> must be one of the inputs. It's
+          what stops a record being entered twice.</li>
+        <li style="margin-bottom:6px"><code>expect_dialog</code> goes <em>above</em> the
+          click that raises the pop-up.</li>
+        <li>Never put a password in here. Use <code>login.site</code> and each person
+          supplies their own on their own machine.</li>
+      </ul>
+    </div>
+    <div class="card card-pad">
+      <h3 style="margin-bottom:8px">Not sure?</h3>
+      <p style="color:var(--ink-2); font-size:13px; margin:0">
+        Publish it, then use a <strong>practice run</strong>. It fills every form in
+        and submits nothing, and you get a screenshot of each one.
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}
