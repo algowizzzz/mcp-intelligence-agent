@@ -5,56 +5,26 @@ a relaxed assertion; a failing case stays failing until it is fixed.
 
 ## Failing
 
-### `assistant_real_sites` — demoqa form, 15/17
+**Nothing.** All nine suites pass — 101 platform and browser-node assertions plus
+9 end-to-end chat journeys.
 
-```
-FAILED demoqa-form:finished: stuck — tried to type 'First Name' 4 times
-```
+The two long-standing failures documented here (demoqa typing into an `<a>`, and
+the P-4 modal) were **one bug**, found on 2026-08-09:
 
-**Symptom.** The snapshot lists ref 3 as `input:text` named "First Name". By the
-time the action executes, `document.querySelector('[data-bn-ref="3"]')` in the
-same frame returns an `<a>`. `fill()` refuses, the model retries the same ref,
-and the circularity guard stops the run.
+`SNAPSHOT_JS` ended with `})()` — an immediately-invoked function expression. It
+called itself with no arguments, so Playwright's argument was silently discarded
+and the per-frame `off` offset **never applied**. Every document numbered its
+elements from 1, refs collided across frames, and a ref could resolve to an
+element in a different document — which is exactly the "duplicate `data-bn-ref`"
+symptom that resisted two earlier fixes.
 
-**Diagnosis so far.** Two elements end up carrying the same `data-bn-ref`, so the
-locator picks whichever comes first in document order. Two fixes were applied and
-neither closed it:
-
-1. Refs are now cleared in **every frame** before any are assigned — clearing
-   only within each pass let a number exist twice across documents.
-2. `type` resolves only to fillable tags
-   (`input`/`textarea`/`[contenteditable]`), so a collision cannot land text in a
-   link.
-
-Still reproduces, which means the duplicate is created *after* the snapshot —
-most likely demoqa's React tree re-rendering under advertising load between the
-snapshot and the action.
-
-**Severity: low, but real.** It fails safely — the run halts, nothing is entered,
-and the operator gets a clear reason. No data is at risk. It is contained to one
-ad-heavy third-party page.
-
-**Next step.** Stamp each snapshot with a pass token
-(`data-bn-ref="7:a41f"`) and have `_perform` require the token to match. A ref
-from a stale pass then resolves to nothing and is reported as stale, instead of
-silently resolving to whatever inherited the number.
-
-### `assistant_popups` — P-4 large modal, 9/10
-
-```
-FAILED P-4-modal:handled: stuck — the action was carried out once…
-```
-
-**Intermittent.** Two consecutive runs gave 8/10 then 9/10 with different cases
-failing. demoqa reflows continuously under ads, so a click target is never
-"stable" for Playwright's actionability check. There is one scroll-and-retry
-before giving up.
-
-**Severity: low.** Internal admin tools do not carry advertising, which is the
-whole cause. Worth remembering when reading a red result on this suite: check
-whether it reproduces before treating it as a regression.
+Removing the trailing `()` fixed it. Lesson worth keeping: an argument that is
+silently ignored produces behaviour that looks like a race condition. If a value
+you pass never arrives, check that the thing receiving it is actually being
+called with it.
 
 ## Flaky, not failing
+
 
 - **The shared Chrome profile.** All browser-node suites drive one browser. A
   suite that clears cookies signs another out. Cookie clearing is now scoped to a

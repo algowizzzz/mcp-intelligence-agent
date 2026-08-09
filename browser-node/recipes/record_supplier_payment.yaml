@@ -7,11 +7,11 @@ inputs:
 - name: supplier_invoice_reference
   label: Supplier invoice reference
   required: true
-  example: SUP-6I01-1
+  example: SUP-3TWV-1
 - name: remittance_reference
   label: Remittance reference
   required: true
-  example: REM-6I01-1
+  example: REM-3TWV-1
 - name: payment_method
   label: Payment method
   required: true

@@ -32,6 +32,8 @@ import time
 import uuid
 from typing import Any, Dict, List, Optional
 
+from urllib.parse import urlparse
+
 from playwright.async_api import Error as PWError, TimeoutError as PWTimeout
 
 from . import assistant
@@ -46,12 +48,25 @@ STEPS_PER_TURN = 12
 IDLE_SECONDS = 30 * 60
 
 
+def _host(url: str) -> str:
+    try:
+        return (urlparse(url).hostname or "").lower().removeprefix("www.")
+    except ValueError:
+        return ""
+
+
 class Session:
     """One conversation, one browser tab, kept between messages."""
 
-    def __init__(self, chat_id: str, planner: Any):
+    def __init__(self, chat_id: str, planner: Any, known: Optional[List[Dict]] = None):
         self.id = chat_id
         self.planner = planner
+        # Systems this org already works with: automation entry URLs and saved
+        # sign-ins. Navigating to one of these is grounded in our own data rather
+        # than in the model's recollection of what a company's address might be.
+        self.known: List[Dict[str, Any]] = known or []
+        self.pending: Optional[Dict[str, Any]] = None   # a URL awaiting a yes
+        self.visited: List[str] = []
         self.page = None
         self.history: List[str] = []          # what the assistant has done
         self.messages: List[Dict[str, Any]] = []   # what the user sees
@@ -76,9 +91,10 @@ def _reap() -> None:
             SESSIONS.pop(chat_id, None)
 
 
-async def start(pool, planner: Any, url: str = "") -> Session:
+async def start(pool, planner: Any, url: str = "",
+                known: Optional[List[Dict[str, Any]]] = None) -> Session:
     _reap()
-    session = Session("chat_" + uuid.uuid4().hex[:10], planner)
+    session = Session("chat_" + uuid.uuid4().hex[:10], planner, known)
     context = await pool.context()
     session.page = await context.new_page()
     await session.page.add_init_script(assistant.DIALOG_JS)
@@ -86,8 +102,14 @@ async def start(pool, planner: Any, url: str = "") -> Session:
         await session.page.goto(url, wait_until="domcontentloaded", timeout=25_000)
         session.say("assistant", f"Opened {url}. Tell me what you'd like me to do.")
     else:
+        # No starting page, on purpose. "Enter a URL first" is our plumbing showing
+        # through: nobody thinks "I need an entry point", they think "log into
+        # billing and find the March invoices". Say what we know about instead.
+        systems = ", ".join(k["name"] for k in session.known[:6])
         session.say("assistant",
-                    "Ready. Give me a page to open, or tell me what you need.")
+                    "Tell me what you need — I can open a site, sign in with a "
+                    "saved login, fill a form, or read something back."
+                    + (f" I already know about: {systems}." if systems else ""))
     SESSIONS[session.id] = session
     return session
 
@@ -102,6 +124,39 @@ async def close(chat_id: str) -> bool:
     except PWError:
         pass
     return True
+
+
+def _justified(session: Session, url: str, message: str) -> str:
+    """Why we are allowed to open this address without asking. '' means ask.
+
+    An agent that invents destinations is a phishing vector with extra steps: say
+    "log into my bank", let it pick a plausible-but-wrong domain, and the person
+    types their password into it BECAUSE OUR PRODUCT TOOK THEM THERE. Confidently
+    wrong is far more dangerous here than uncertain, so navigation is justified
+    only three ways, and everything else stops for a yes.
+    """
+    host = _host(url)
+    if not host:
+        return ""
+    # 1. The person named it themselves — by full address OR by the name anyone
+    #    would actually use. Requiring "google.com" when they said "Google" made
+    #    the gate fire on the most ordinary request there is, which teaches people
+    #    to click through confirmations without reading them. A gate that cries
+    #    wolf is worse than no gate.
+    said = message.lower().replace("www.", "")
+    if host in said:
+        return "you asked for it by name"
+    label = host.split(".")[0]
+    if len(label) > 2 and label in said:
+        return f"you asked for {label} by name"
+    # 2. We already work with it — an automation's entry URL or a saved sign-in.
+    for entry in session.known:
+        if host == _host(entry.get("url", "")) or host == (entry.get("site") or "").lower():
+            return f"it's the address we hold for {entry.get('name') or host}"
+    # 3. Somewhere we have already been in this conversation.
+    if any(host == _host(u) for u in session.visited):
+        return "you are already working on that site"
+    return ""
 
 
 async def send(session: Session, message: str) -> Dict[str, Any]:
@@ -119,6 +174,21 @@ async def send(session: Session, message: str) -> Dict[str, Any]:
             session.say("assistant",
                         "The browser tab was closed. Start a new conversation.")
             return {"ok": False}
+
+        # A yes releases the address we proposed last turn. Anything else drops
+        # it — silence must not be taken for consent.
+        if session.pending:
+            proposed = session.pending
+            session.pending = None
+            if message.strip().lower() in {
+                    "y", "yes", "yep", "yeah", "ok", "okay", "go", "go ahead",
+                    "do it", "open it", "sure", "please", "confirm"}:
+                await session.page.goto(proposed["url"], wait_until="domcontentloaded",
+                                        timeout=25_000)
+                session.visited.append(proposed["url"])
+                session.say("assistant", f"Opened {proposed['url']}. What next?",
+                            status="done", url=proposed["url"])
+                return {"ok": True}
 
         # Everything said so far, so "click the other one" means something.
         history = list(session.history)
@@ -140,17 +210,39 @@ async def send(session: Session, message: str) -> Dict[str, Any]:
                 f"list the fields, give the number. Do not restate the question.\n"
                 f"If it is an INSTRUCTION, carry it out, then finish with `done` "
                 f"and say what you did. Do only what was asked — this is a "
-                f"conversation and they will tell you the next thing.")
+                f"conversation and they will tell you the next thing.\n"
+                f"Write like a person: never mention refs, element numbers or "
+                f"field ids — those are our plumbing and mean nothing to them.\n"
+                f"If SEVERAL things on the page could be what they meant, do not "
+                f"pick one — finish with `ask` and name the choices. Guessing at a "
+                f"real system is how the wrong record gets touched; a short "
+                f"question costs seconds.")
             action = await session.planner.next_action(instruction, snapshot, history)
             verb = action.get("action")
 
-            if verb in ("done", "stuck"):
+            if verb in ("done", "stuck", "ask"):
                 answer = action.get("note", "").strip() or (
-                    "Done." if verb == "done" else "I couldn't work that out.")
+                    "Done." if verb == "done"
+                    else "What would you like me to do?" if verb == "ask"
+                    else "I couldn't work that out.")
                 session.say("assistant", answer, steps=steps, status=verb,
                             url=snapshot.get("url", ""))
                 session.history = history[-40:]
-                return {"ok": verb == "done"}
+                return {"ok": verb in ("done", "ask")}
+
+            if verb == "goto":
+                target = action.get("url", "")
+                why = _justified(session, target, message)
+                if not why:
+                    session.pending = {"url": target}
+                    session.say(
+                        "assistant",
+                        f"I think you mean {target} — shall I open it? "
+                        f"(Say yes, or give me the address you want.)",
+                        steps=steps, status="confirm", url=target)
+                    session.history = history[-40:]
+                    return {"ok": False}
+                session.visited.append(target)
 
             entry = {"step": step, "action": verb, "ref": action.get("ref")}
             try:

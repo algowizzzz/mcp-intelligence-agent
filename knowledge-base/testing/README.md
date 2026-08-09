@@ -1,6 +1,6 @@
 # Testing — index
 
-**9 suites, 137 assertions.** Platform 81, browser-node 56.
+**10 suites, 155 assertions.** Platform 92, browser-node 63.
 
 Every suite is integration or end-to-end: driven through the real HTTP surface or
 a real browser against a real page. There are no unit tests, deliberately — the
@@ -24,11 +24,12 @@ was passing while the thing it tested was broken. See
 | `platform/tests/flywheel.py` | [platform-flywheel.md](platform-flywheel.md) | 11 | Record → review → publish → run what you just taught |
 | `platform/tests/approvals.py` | [platform-approvals.md](platform-approvals.md) | 13 | Separation of duties |
 | `platform/tests/schedules.py` | [platform-schedules.md](platform-schedules.md) | 10 | Recurring runs, no double entry across fires |
-| `platform/tests/authoring.py` | [platform-authoring.md](platform-authoring.md) | 23 | Upload, export, versions, retirement, samples |
+| `platform/tests/authoring.py` | [platform-authoring.md](platform-authoring.md) | 34 | Upload, export, versions, retirement, samples |
 | `browser-node/tests/assistant_loop.py` | [assistant-loop.md](assistant-loop.md) | 14 | The agent loop, no API key needed |
 | `browser-node/tests/real_sites.py` | [recorder-real-sites.md](recorder-real-sites.md) | 17 | The recorder, on sites we did not build |
 | `browser-node/tests/assistant_real_sites.py` | [assistant-real-sites.md](assistant-real-sites.md) | 17 | The live model doing real jobs, honestly |
 | `browser-node/tests/assistant_popups.py` | [assistant-popups.md](assistant-popups.md) | 10 | Overlays, native dialogs, modals, frames |
+| `browser-node/tests/chat_journeys.py` | [chat-journeys.md](chat-journeys.md) | 9 | Whole jobs, in conversation, on real sites |
 
 Also: [known-issues.md](known-issues.md) — what is currently failing or flaky,
 and why. [bugs-found.md](bugs-found.md) — the defects testing actually caught,
@@ -51,6 +52,7 @@ export ASSISTANT_ENV_FILE=/Users/saadahmed/Desktop/openoffice/.env
 .venv/bin/python tests/real_sites.py
 .venv/bin/python tests/assistant_real_sites.py
 .venv/bin/python tests/assistant_popups.py
+.venv/bin/python tests/chat_journeys.py
 ```
 
 Only `assistant_loop` runs without a model key — it uses a scripted planner, on

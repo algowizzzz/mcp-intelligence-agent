@@ -183,14 +183,34 @@ def main() -> int:
         page = c.get("/assistant?tab=chat").text
         record("V-23", "Build with chat" in page and "Build with recording" in page,
                "both sub-tabs are on the Assistant page")
-        record("V-24", "Conversation" in page and "Start from" in page,
-               "the chat tab is a conversation, not a one-shot form")
+        # "Start from" is deliberately gone — see V-31. What makes this a
+        # conversation is the running thread plus a composer, not an entry point.
+        record("V-24", "Conversation" in page and 'id="composer"' in page,
+               "the chat tab is a conversation with a message box")
         rec = c.get("/assistant?tab=record").text
         record("V-25", "Record it" in rec and "Conversation" not in rec,
                "the recording tab shows recording, not chat")
         # People paste credentials into chat boxes. Say so before they do.
         record("V-26", "Don't paste passwords here" in page,
                "the chat tab warns against pasting passwords")
+        # The URL box is gone on purpose: "enter an address first" is our
+        # plumbing showing through. Nobody thinks in entry points.
+        record("V-31", 'id="url"' not in page and "Try one of these" in page,
+               "no URL field; suggestions are in the empty conversation")
+
+        # Opening with NO url — it should work out where to go from what is said.
+        blank = c.post("/api/chat", json={})
+        blank_id = blank.json().get("chat_id") if blank.status_code == 200 else None
+        record("V-32", bool(blank_id), "a conversation opens with no starting page")
+        if blank_id:
+            opener = [m for m in blank.json().get("messages", [])
+                      if m["who"] == "assistant"]
+            text = opener[-1]["text"] if opener else ""
+            # It should say what it already knows about, from the catalogue —
+            # grounded in our data rather than the model's guess at an address.
+            record("V-33", "know about" in text and "Create invoice" in text,
+                   "it opens by naming the systems we actually hold")
+            c.post(f"/api/chat/{blank_id}/close")
 
         started = c.post("/api/chat", json={"url": f"{ACME}/invoices"})
         chat_id = started.json().get("chat_id") if started.status_code == 200 else None

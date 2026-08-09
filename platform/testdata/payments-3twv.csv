@@ -1,0 +1,4 @@
+supplier_invoice_reference,remittance_reference,payment_method,amount_paid,payment_date
+SUP-3TWV-2,REM-3TWV-2,SWIFT,1122.00,2026-10-22
+SUP-3TWV-3,REM-3TWV-3,SWIFT,1233.00,2026-10-23
+SUP-3TWV-4,REM-3TWV-4,SWIFT,1344.00,2026-10-24

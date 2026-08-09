@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import csv
+import hashlib
 import io
 import re
 import json
@@ -50,12 +51,22 @@ async def _startup() -> None:
 
 # ──────────────────────────────── view helpers ────────────────────────────────
 
+def _asset_version() -> str:
+    """Content hash of the stylesheet, so a change is never masked by a cache."""
+    try:
+        css = Path(__file__).resolve().parent / "static" / "app.css"
+        return hashlib.sha256(css.read_bytes()).hexdigest()[:8]
+    except OSError:
+        return "dev"
+
+
 def render(request: Request, template: str, **ctx) -> HTMLResponse:
     user = auth.user_for_request(request)
     base = {
         "request": request, "user": user,
         "is_admin": auth.is_admin(user) if user else False,
         "nav": ctx.pop("nav", ""),
+        "asset_version": _asset_version(),
     }
     base.update(ctx)
     # Starlette's current signature is (request, name, context); the two-arg form
@@ -1371,8 +1382,18 @@ async def chat_open(request: Request):
         raise HTTPException(status_code=403,
                             detail="Free-flow chat needs the 'author' permission.")
     body = await request.json()
+    # Hand over the systems this org actually works with, so "log into Acme" can
+    # resolve from our own data instead of the model's recollection of what a
+    # company's web address might be.
+    known = [
+        {"name": a["name"], "url": a.get("entry_url") or "",
+         "site": (a.get("target_system") or "").lower()}
+        for a in db.q("SELECT name, target_system FROM automations WHERE org_id=?"
+                      " AND state != 'retired'", (user["org_id"],))
+    ]
     try:
-        out = await runs._post("/api/chat", json={"url": (body.get("url") or "").strip()})
+        out = await runs._post("/api/chat", json={
+            "url": (body.get("url") or "").strip(), "known": known})
     except runs.BrowserNodeDown as exc:
         return JSONResponse({"ok": False, "message": exc.message}, status_code=503)
     # The instruction text itself is NEVER written here — see conversation.py.
@@ -1390,6 +1411,21 @@ async def chat_send(request: Request, chat_id: str):
     try:
         return JSONResponse(await runs._post(f"/api/chat/{chat_id}/say",
                                              json={"message": body.get("message", "")}))
+    except runs.BrowserNodeDown as exc:
+        return JSONResponse({"ok": False, "message": exc.message}, status_code=503)
+
+
+@app.get("/api/chat/{chat_id}")
+async def chat_peek(request: Request, chat_id: str):
+    """Where the conversation is right now, mid-turn.
+
+    A message can take a minute. Without this the panel beside the conversation
+    only refreshes when the whole turn finishes, so the person watches a still
+    picture of a page that has already moved on.
+    """
+    auth.require_user(request)
+    try:
+        return JSONResponse(await runs._get(f"/api/chat/{chat_id}"))
     except runs.BrowserNodeDown as exc:
         return JSONResponse({"ok": False, "message": exc.message}, status_code=503)
 

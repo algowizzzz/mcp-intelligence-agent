@@ -28,23 +28,27 @@
     <div class="card-title"><h2>Conversation</h2>
       <span class="t-mut" style="font-size:12.5px" id="state">not started</span></div>
 
+    <div id="problem" class="notice n-bad" style="display:none; margin:12px 16px">
+      <span class="dot" style="background:var(--bad)"></span>
+      <span id="problem-text"></span>
+    </div>
+
     <div id="thread" style="flex:1; overflow-y:auto; max-height:420px; padding:6px 0">
-      <div class="card-pad t-mut" style="font-size:13px">
-        Give it a page to start from, then say what you need.
+      <div class="card-pad" id="opening">
+        <p style="color:var(--ink-2); font-size:13.5px; margin:0 0 4px">
+          Tell it what you need — it works out where to go, and asks first if it
+          isn't sure.</p>
+        <p style="color:var(--ink-3); font-size:12.5px; margin:0 0 12px">
+          Try one of these:</p>
+        <div id="chips" style="display:flex; flex-wrap:wrap; gap:8px"></div>
       </div>
     </div>
 
     <div class="card-pad" style="border-top:1px solid var(--line)">
-      <div id="starter">
-        <label class="field" style="margin-bottom:8px"><span>Start from</span>
-          <input type="text" id="url" value="http://127.0.0.1:8900/invoices"
-                 placeholder="https://billing.company.com"></label>
-        <button class="btn btn-primary" id="begin">Open the page</button>
-      </div>
-      <form id="composer" style="display:none">
+      <form id="composer">
         <label class="field" style="margin-bottom:8px">
           <textarea id="msg" rows="3"
-                    placeholder="What do you see?  ·  Open the new invoice page  ·  Put INV-1001 in the reference  ·  Click submit"></textarea></label>
+                    placeholder="Search Google for a dentist in Leeds and open the first result  ·  Open Acme Billing and show me the invoices  ·  Fill in the booking form with my details"></textarea></label>
         <div class="row" style="gap:8px">
           <button class="btn btn-primary" type="submit" id="send">Send</button>
           <button class="btn btn-ghost" type="button" id="end">End</button>
@@ -55,21 +59,19 @@
 
   <div class="stack">
     <div class="card card-pad" id="pagecard" style="display:none">
-      <h3 style="margin-bottom:6px">What it's looking at</h3>
-      <p class="t-mut" style="font-size:12px; word-break:break-all; margin:0 0 10px"
-         id="pageurl"></p>
-      <img id="shot" src="" alt="The page the assistant is working on"
-           style="max-width:100%; border:1px solid var(--line); border-radius:6px">
-    </div>
-    <div class="card card-pad">
-      <h3 style="margin-bottom:8px">Things to try</h3>
-      <ul style="color:var(--ink-2); font-size:13px; padding-left:18px; margin:0">
-        <li style="margin-bottom:6px">“What do you see on this page?”</li>
-        <li style="margin-bottom:6px">“What fields do I need to fill in?”</li>
-        <li style="margin-bottom:6px">“Open the page for creating a new invoice”</li>
-        <li style="margin-bottom:6px">“Put INV-1001 in the reference and 250.00 in the amount”</li>
-        <li>“Now click submit and tell me what it says”</li>
-      </ul>
+      <div class="row-between" style="margin-bottom:8px; align-items:baseline">
+        <h3 style="margin:0" id="pagetitle">What it's looking at</h3>
+        <a id="pageopen" href="#" target="_blank" rel="noopener noreferrer"
+           class="t-mut" style="font-size:12px">open ↗</a>
+      </div>
+      <p class="t-mut" style="font-size:12px; margin:0 0 10px; white-space:nowrap;
+                              overflow:hidden; text-overflow:ellipsis" id="pageurl"></p>
+      <a id="shotlink" href="#" target="_blank" title="Open full size">
+        <img id="shot" src="" alt="The page the assistant is working on"
+             style="max-width:100%; border:1px solid var(--line); border-radius:6px"></a>
+      <p style="color:var(--ink-3); font-size:12px; margin:8px 0 0">
+        Updates as it works. Your <strong>Data Entry Browser</strong> is doing this
+        for real — watch that window to see it live.</p>
     </div>
     <div class="card card-pad">
       <h3 style="margin-bottom:8px">If you'll do it again, record it</h3>
@@ -86,6 +88,99 @@
 let chatId = null;
 const thread = document.getElementById('thread');
 
+// Examples belong in the empty conversation, not in a card further down the
+// page that nobody scrolls to. One click loads it into the box so the first
+// message costs no typing at all.
+const SUGGESTIONS = [
+  "Search Google for a dentist in Leeds and open the first result",
+  "Open the Acme Billing invoices page and tell me how many there are",
+  "Fill in the booking form: Nadia Rahman, 020-7946077, 2026-11-24, pay by card",
+  "Play the Big Buck Bunny video on YouTube",
+  "What can you do?",
+];
+
+(function seedChips() {
+  const box = document.getElementById('chips');
+  if (!box) return;
+  SUGGESTIONS.forEach(text => {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'chip';
+    chip.style.cssText = 'cursor:pointer; text-align:left; font-size:12.5px';
+    chip.textContent = text;
+    chip.addEventListener('click', () => {
+      const box2 = document.getElementById('msg');
+      box2.value = text;
+      box2.focus();
+    });
+    box.appendChild(chip);
+  });
+})();
+
+function fail(text) {
+  const box = document.getElementById('problem');
+  document.getElementById('problem-text').textContent = text;
+  box.style.display = '';
+}
+function clearProblem() { document.getElementById('problem').style.display = 'none'; }
+
+// The model writes markdown because models write markdown. Showing it raw —
+// "**Databricks** – Free Training" — makes a finished product look like a debug
+// console. Parsed by hand and built as DOM nodes: the text originates from web
+// pages we do not control, so it never goes near innerHTML.
+function inline(parent, text) {
+  const re = /(\*\*[^*]+\*\*)|(https?:\/\/[^\s)]+)/g;
+  let last = 0, m;
+  while ((m = re.exec(text)) !== null) {
+    if (m.index > last) parent.appendChild(document.createTextNode(text.slice(last, m.index)));
+    if (m[1]) {
+      const b = document.createElement('strong');
+      b.textContent = m[1].slice(2, -2).trim();
+      parent.appendChild(b);
+    } else {
+      const a = document.createElement('a');
+      a.href = m[2]; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      a.textContent = m[2].length > 48 ? m[2].slice(0, 48) + '…' : m[2];
+      parent.appendChild(a);
+    }
+    last = re.lastIndex;
+  }
+  if (last < text.length) parent.appendChild(document.createTextNode(text.slice(last)));
+}
+
+function renderReply(host, text) {
+  // Models often return a numbered list as one long line. Break it back apart so
+  // "top 5 links" actually reads as five things.
+  // Only split on NUMBERED items. Treating every " - " as a bullet tore
+  // "CHARGE - Blender Open Movie" into two, orphaning its bold markers. A dash
+  // inside a sentence is punctuation far more often than it is a list.
+  const normalised = String(text || '')
+    .replace(/\s+(\d{1,2})\.\s+\*\*/g, '\n$1. **')
+    .replace(/\*\*\s*$/, '');            // a stray unmatched marker at the end
+  const lines = normalised.split('\n').map(l => l.trim()).filter(Boolean);
+  let list = null;
+  lines.forEach(line => {
+    const item = line.match(/^(?:\d{1,2}\.|[-•])\s+(.*)$/);
+    if (item) {
+      if (!list) {
+        list = document.createElement('ul');
+        list.style.cssText = 'margin:6px 0; padding-left:20px';
+        host.appendChild(list);
+      }
+      const li = document.createElement('li');
+      li.style.marginBottom = '4px';
+      inline(li, item[1]);
+      list.appendChild(li);
+    } else {
+      list = null;
+      const para = document.createElement('p');
+      para.style.margin = '0 0 8px';
+      inline(para, line);
+      host.appendChild(para);
+    }
+  });
+}
+
 function bubble(m) {
   const mine = m.who === 'you';
   const wrap = document.createElement('div');
@@ -97,7 +192,8 @@ function bubble(m) {
   who.textContent = mine ? 'You' : 'Assistant';
   const body = document.createElement('div');
   body.style.color = mine ? 'var(--ink)' : 'var(--ink-2)';
-  body.textContent = m.text;                 // textContent — page text is untrusted
+  body.style.lineHeight = '1.6';
+  if (mine) { body.textContent = m.text; } else { renderReply(body, m.text); }
   wrap.append(who, body);
   if (m.steps && m.steps.length) {
     const det = document.createElement('details');
@@ -124,52 +220,90 @@ function draw(messages, page) {
   thread.scrollTop = thread.scrollHeight;
   if (page && page.url) {
     document.getElementById('pagecard').style.display = '';
-    document.getElementById('pageurl').textContent = page.url;
+    // A hundred characters of Google query string tells nobody anything. Lead
+    // with where it is; keep the full address one hover or one click away.
+    let host = page.url, path = '';
+    try {
+      const u = new URL(page.url);
+      host = u.hostname.replace(/^www\./, '');
+      path = u.pathname === '/' ? '' : u.pathname;
+    } catch (e) { /* not a URL we can parse — show it as-is */ }
+    document.getElementById('pagetitle').textContent = page.title || host;
+    const urlEl = document.getElementById('pageurl');
+    urlEl.textContent = host + path;
+    urlEl.title = page.url;
+    document.getElementById('pageopen').href = page.url;
     if (page.shot) {
-      document.getElementById('shot').src = '/evidence/' + page.shot + '?t=' + Date.now();
+      const src = '/evidence/' + page.shot + '?t=' + Date.now();
+      document.getElementById('shot').src = src;
+      document.getElementById('shotlink').href = src;
     }
   }
 }
 
-document.getElementById('begin').addEventListener('click', async () => {
-  const url = document.getElementById('url').value.trim();
-  document.getElementById('state').textContent = 'opening…';
+async function ensureSession() {
+  if (chatId) return true;
   const r = await fetch('/api/chat', {
     method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({url})
+    body: JSON.stringify({})            // no URL — it decides where to go
   });
-  const d = await r.json();
+  let d; try { d = await r.json(); } catch (e) { d = {}; }
   if (!d.chat_id) {
-    document.getElementById('state').textContent = d.message || 'could not start';
-    return;
+    fail(r.status === 503
+      ? "Can't reach your Data Entry Browser. Open it from the desktop shortcut "
+        + "(or run scripts/launch-chrome.sh), then try again."
+      : r.status === 403
+      ? "You need the 'author' permission to use chat. Ask an admin to grant it."
+      : (d.message || ('Could not start (' + r.status + ').')));
+    return false;
   }
+  clearProblem();
   chatId = d.chat_id;
-  document.getElementById('starter').style.display = 'none';
-  document.getElementById('composer').style.display = '';
-  document.getElementById('state').textContent = 'ready';
+  const opening = document.getElementById('opening');
+  if (opening) opening.remove();
   draw(d.messages, null);
-  document.getElementById('msg').focus();
-});
+  return true;
+}
 
 document.getElementById('composer').addEventListener('submit', async (e) => {
   e.preventDefault();
   const box = document.getElementById('msg');
   const text = box.value.trim();
-  if (!text || !chatId) return;
+  if (!text) return;
+  if (!await ensureSession()) return;
   box.value = '';
   document.getElementById('send').disabled = true;
   document.getElementById('state').textContent = 'working…';
+  // Refresh the view while the turn is still running, so you can watch it move
+  // rather than stare at a picture of where it started.
+  const watching = setInterval(async () => {
+    try {
+      const p = await (await fetch('/api/chat/' + chatId)).json();
+      if (p.messages) draw(p.messages, p.page);
+    } catch (e) { /* mid-turn hiccup — the turn's own result is what matters */ }
+  }, 2000);
   try {
     const r = await fetch('/api/chat/' + chatId + '/say', {
       method: 'POST', headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({message: text})
     });
-    const d = await r.json();
-    if (d.messages) draw(d.messages, d.page);
-    document.getElementById('state').textContent = d.ok === false ? 'stopped' : 'ready';
+    let d;
+    try { d = await r.json(); } catch (e) { d = {}; }
+    if (!r.ok || (!d.messages && d.message)) {
+      fail(r.status === 404
+        ? 'That conversation has ended — the service restarted. Start a new one.'
+        : (d.message || ('Something went wrong (' + r.status + ').')));
+      document.getElementById('state').textContent = 'stopped';
+    } else {
+      clearProblem();
+      if (d.messages) draw(d.messages, d.page);
+      document.getElementById('state').textContent = 'ready';
+    }
   } catch (err) {
+    fail('Lost the connection to Understudy. Is the server still running?');
     document.getElementById('state').textContent = 'lost connection';
   }
+  clearInterval(watching);
   document.getElementById('send').disabled = false;
   box.focus();
 });

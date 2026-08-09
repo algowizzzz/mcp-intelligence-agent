@@ -1,0 +1,4 @@
+supplier_invoice_reference,remittance_reference,payment_method,amount_paid,payment_date
+SUP-IX2L-2,REM-IX2L-2,SWIFT,1122.00,2026-10-22
+SUP-IX2L-3,REM-IX2L-3,SWIFT,1233.00,2026-10-23
+SUP-IX2L-4,REM-IX2L-4,SWIFT,1344.00,2026-10-24

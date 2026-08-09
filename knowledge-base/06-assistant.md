@@ -163,7 +163,8 @@ Things that were wrong and are worth knowing:
 ## Two shapes: conversation and one-shot
 
 **Conversation** (`app/conversation.py`) is what the UI uses. A session owns a
-browser tab and **keeps it between messages**:
+browser tab and **keeps it between messages**. There is no URL to enter — it
+works out where to go from what you say:
 
     "what do you see?"                 → it tells you
     "open the new invoice page"        → it navigates
@@ -189,8 +190,25 @@ database with a backup. The UI says so before you type.
 Sessions are in memory, expire after 30 minutes idle, and the tab closes with
 them.
 
+**Working out where to go.** Navigation is justified three ways, in this order:
+the person named the site (by address *or* by the name anyone would use —
+"Google" counts), it is a system we already hold in the catalogue or the
+credential store, or we are already on that site. Anything else **stops and asks**
+before opening.
+
+That gate exists because an agent that invents destinations is a phishing vector
+with extra steps: say "log into my bank", let it pick a plausible-but-wrong
+domain, and the person types their password in *because our product took them
+there*. Equally, a gate that fires on "search Google" teaches people to click
+through confirmations without reading them — which is why a plainly-named site
+passes without one.
+
+**Three ways a turn can end**: `done` with the answer, `stuck` with the reason,
+or `ask` with a question. `ask` is what stops it picking one of five matching
+links on your behalf.
+
 **One-shot** (`run_task`) is still there for a single stated goal, and is what
-the test suites drive.
+several test suites drive.
 
 ## From the command line
 

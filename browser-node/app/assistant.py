@@ -113,8 +113,9 @@ DRAIN_DIALOGS_JS = """
 # allowed to act on appears here with a stable ref; anything not here does not
 # exist as far as it is concerned.
 SNAPSHOT_JS = r"""
-((off) => {
-  off = off || 0;
+((args) => {
+  const off = (args && args.off) || 0;
+  const pass = (args && args.pass) || 'p';
   const SEL = 'a[href],button,input:not([type=hidden]),select,textarea,' +
               '[role=button],[role=link],[role=checkbox],[role=tab],[onclick],' +
               // Rows in a results table are usually selectable, and a JS-assigned
@@ -214,7 +215,9 @@ SNAPSHOT_JS = r"""
   // dropped out of the list (e.g. everything behind a modal) keeps its old
   // number, and a later ref can resolve to a stale, now-unclickable element —
   // which surfaces as a baffling click timeout rather than an obvious error.
-  document.querySelectorAll('[data-bn-ref]').forEach(e => e.removeAttribute('data-bn-ref'));
+  document.querySelectorAll('[data-bn-ref]').forEach(e => {
+    e.removeAttribute('data-bn-ref'); e.removeAttribute('data-bn-pass');
+  });
 
   // A label whose control is hidden IS the control, as far as a user is concerned.
   const proxies = [...document.querySelectorAll('label[for]')].filter(l => {
@@ -243,6 +246,7 @@ SNAPSHOT_JS = r"""
     // While a modal is open, only offer what is inside it.
     if (blocking.length && !inDialog(el)) continue;
     el.setAttribute('data-bn-ref', String(off + (++i)));
+    el.setAttribute('data-bn-pass', pass);
     const proxied = el.tagName === 'LABEL' ? document.getElementById(el.htmlFor) : null;
     out.push({
       ref: off + i,
@@ -328,6 +332,7 @@ SNAPSHOT_JS = r"""
   ].filter(Boolean).join('  ');
 
   return {
+    pass: pass,
     url: location.href,
     title: document.title,
     // A trimmed page-text sample so the model can tell a confirmation from an
@@ -350,7 +355,7 @@ SNAPSHOT_JS = r"""
     dialog_open: blocking.length > 0,
     elements: out,
   };
-})()
+})
 """
 
 # One action per turn. Keeping the surface this small is what makes the loop
@@ -386,6 +391,10 @@ ACTIONS = {
              "asked what the fields are, list them."),
     "stuck": ("Cannot be done. Your note is read by the person: say plainly what "
               "stopped you and what would unblock it."),
+    "ask": ("You need the person to decide something before you can go on — which "
+            "of several results they meant, which value to use, whether to submit. "
+            "Put the QUESTION in your note. Use this instead of guessing: a wrong "
+            "guess against a real system is worse than a short wait."),
 }
 
 
@@ -653,7 +662,9 @@ async def _snapshot(page: Page) -> Dict[str, Any]:
         except PWError:
             pass
 
-    snap = await page.evaluate(SNAPSHOT_JS, 0)
+    import uuid as _uuid
+    stamp = _uuid.uuid4().hex[:6]
+    snap = await page.evaluate(SNAPSHOT_JS, {"off": 0, "pass": stamp})
     frame_of: Dict[int, Any] = {e["ref"]: page.main_frame for e in snap["elements"]}
 
     offset = 1000
@@ -666,7 +677,7 @@ async def _snapshot(page: Page) -> Dict[str, Any]:
                 "google-analytics", "googletagmanager", "recaptcha", "adservice")):
             continue                        # advertising and tracking, never the task
         try:
-            sub = await frame.evaluate(SNAPSHOT_JS, offset)
+            sub = await frame.evaluate(SNAPSHOT_JS, {"off": offset, "pass": stamp})
         except PWError:
             continue                        # cross-origin, or gone mid-walk
         # An empty frame contributes nothing but confusion.
@@ -683,6 +694,7 @@ async def _snapshot(page: Page) -> Dict[str, Any]:
         offset += 1000
 
     snap["_frame_of"] = frame_of
+    snap["_pass"] = stamp
     snap["confirmations_accepted"] = await page.evaluate(DRAIN_DIALOGS_JS) or []
     return snap
 
@@ -702,12 +714,18 @@ async def _perform(page: Page, action: Dict[str, Any],
             pass
     ref = action.get("ref")
     scope = (frame_of or {}).get(ref) or page
+    # Scope every lookup to the snapshot that issued the number. Without the pass
+    # stamp a ref could resolve to whatever element inherited it after a re-render,
+    # and "type into First Name" reached an <a> instead — three identical failures
+    # and a dead run, with nothing in the error to explain why.
+    stamp = (snapshot or {}).get("_pass")
+    tag = f'[data-bn-pass="{stamp}"]' if stamp else ""
     if ref and kind == "type":
         target = scope.locator(
-            f'input[data-bn-ref="{ref}"], textarea[data-bn-ref="{ref}"], '
-            f'[contenteditable][data-bn-ref="{ref}"]').first
+            f'input[data-bn-ref="{ref}"]{tag}, textarea[data-bn-ref="{ref}"]{tag}, '
+            f'[contenteditable][data-bn-ref="{ref}"]{tag}').first
     else:
-        target = scope.locator(f'[data-bn-ref="{ref}"]').first if ref else None
+        target = scope.locator(f'[data-bn-ref="{ref}"]{tag}').first if ref else None
     what = _describe_target(snapshot or {}, action)
 
     if kind == "click":

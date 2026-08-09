@@ -93,7 +93,7 @@ async def main() -> int:
     page = await ctx.new_page()
     await page.goto(f"{ACME}/payments/new", wait_until="networkidle")
     from app.assistant import SNAPSHOT_JS
-    snap = await page.evaluate(SNAPSHOT_JS)
+    snap = await page.evaluate(SNAPSHOT_JS, {"off": 0, "pass": "t"})
     await page.close()
     names = [e["name"] for e in snap["elements"]]
     record("A-01", len(snap["elements"]) >= 5,

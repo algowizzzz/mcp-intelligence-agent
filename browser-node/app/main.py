@@ -280,7 +280,9 @@ async def chat_start(request: Request) -> JSONResponse:
     except RuntimeError as exc:
         return JSONResponse({"ok": False, "message": str(exc)}, status_code=503)
     try:
-        session = await conversation.start(pool, planner, (body.get("url") or "").strip())
+        session = await conversation.start(
+            pool, planner, (body.get("url") or "").strip(),
+            known=body.get("known") or [])
     except Exception as exc:                                       # noqa: BLE001
         return JSONResponse({"ok": False, "message": str(exc)[:200]}, status_code=502)
     return JSONResponse({"ok": True, "chat_id": session.id,

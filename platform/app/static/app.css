@@ -284,3 +284,17 @@ tbody tr:hover { background: #fbfcfe; }
 .auth-brand { display: flex; align-items: center; gap: 9px; justify-content: center;
   margin-bottom: 20px; }
 .auth-foot { text-align: center; margin-top: 16px; font-size: 13px; color: var(--ink-3); }
+
+/* Collapsed navigation — the live browser view needs the room.
+   The shell is flexbox, so collapsing means shrinking the rail's flex-basis;
+   .main is flex:1 and takes the space back on its own. The toggle stays visible
+   so this never becomes a one-way door. */
+body.nav-collapsed .side { width: 54px; flex: 0 0 54px; }
+body.nav-collapsed .side nav a,
+body.nav-collapsed .side .group,
+body.nav-collapsed .side .brand-name,
+body.nav-collapsed .side .label,
+body.nav-collapsed .side .who,
+body.nav-collapsed .side form { display: none; }
+body.nav-collapsed .side .brand { padding: 18px 14px 14px; }
+body.nav-collapsed #navtoggle { padding-left: 16px; }
