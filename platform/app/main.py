@@ -1415,8 +1415,15 @@ async def chat_send(request: Request, chat_id: str):
         raise HTTPException(status_code=403, detail="Not permitted.")
     body = await request.json()
     try:
+        # A turn is up to twelve steps, each one a model call plus a browser
+        # action, so it can run for minutes. The default 60s proxy timeout gave
+        # up on turns that were working perfectly: browser-node finished the job
+        # and wrote the answer into the session, while the person watching got
+        # "Can't reach your Data Entry Browser" and no reply. The evidence was a
+        # run of 200s on the poll endpoint followed by a single 503 on /say.
         return JSONResponse(await runs._post(f"/api/chat/{chat_id}/say",
-                                             json={"message": body.get("message", "")}))
+                                             json={"message": body.get("message", "")},
+                                             timeout=300.0))
     except runs.BrowserNodeDown as exc:
         return JSONResponse({"ok": False, "message": exc.message}, status_code=503)
 

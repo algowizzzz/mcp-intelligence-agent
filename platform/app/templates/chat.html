@@ -284,6 +284,25 @@ function drawPage(page) {
   }
 }
 
+// A turn outliving its HTTP request is normal, not a failure. browser-node keeps
+// working and writes the answer into the session regardless, so before telling
+// somebody their work was lost, ask the session what actually happened. Without
+// this a perfectly good YouTube search ended as "Can't reach your Data Entry
+// Browser" while the answer sat in memory a process away.
+async function settle(seconds) {
+  const until = Date.now() + seconds * 1000;
+  while (Date.now() < until) {
+    await new Promise(done => setTimeout(done, 2500));
+    try {
+      const p = await (await fetch('/api/chat/' + chatId)).json();
+      if (p.doing) doingNow = p.doing;
+      if (p.messages) draw(p.messages, p.page);
+      if (p.busy === false) return p;
+    } catch (e) { /* the turn is still running — keep asking */ }
+  }
+  return null;
+}
+
 // ── session ─────────────────────────────────────────────────────────────────
 async function ensureSession() {
   if (chatId) return true;
@@ -343,21 +362,38 @@ document.getElementById('composer').addEventListener('submit', async (e) => {
       body: JSON.stringify({message: text})
     });
     let d; try { d = await r.json(); } catch (e) { d = {}; }
-    waiting = false;
     if (!r.ok || (!d.messages && d.message)) {
-      fail(r.status === 404
-        ? 'That conversation has ended — the service restarted. Start a new one.'
-        : (d.message || ('Something went wrong (' + r.status + ').')));
-      setState('stopped', 'gone');
+      // 503/504 here usually means the proxy gave up, not that anything broke.
+      const late = (r.status === 503 || r.status === 504) ? await settle(240) : null;
+      waiting = false;
+      if (late && late.messages && late.messages.length) {
+        clearProblem();
+        draw(late.messages, late.page);
+        setState('ready', 'live');
+      } else {
+        fail(r.status === 404
+          ? 'That conversation has ended — the service restarted. Start a new one.'
+          : (d.message || ('Something went wrong (' + r.status + ').')));
+        setState('stopped', 'gone');
+      }
     } else {
+      waiting = false;
       clearProblem();
       if (d.messages) draw(d.messages, d.page);
       setState('ready', 'live');
     }
   } catch (err) {
+    // Same again for a dropped connection: the work may well have landed.
+    const late = await settle(240);
     waiting = false;
-    fail('Lost the connection to {{ product }}. Is the server still running?');
-    setState('lost connection', 'gone');
+    if (late && late.messages && late.messages.length) {
+      clearProblem();
+      draw(late.messages, late.page);
+      setState('ready', 'live');
+    } else {
+      fail('Lost the connection to {{ product }}. Is the server still running?');
+      setState('lost connection', 'gone');
+    }
   }
   clearInterval(watching);
   if (waiting === false) { const p = document.getElementById('pending'); if (p) p.remove(); }
