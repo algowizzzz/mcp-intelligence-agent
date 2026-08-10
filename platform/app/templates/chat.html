@@ -14,67 +14,68 @@
   <a href="/assistant?tab=record">Build with recording</a>
 </div>
 
-<div class="notice n-info">
-  <span class="dot" style="background:var(--accent)"></span>
-  <span><strong>Don't paste passwords here.</strong> Sign in to the system yourself
-    in the Data Entry Browser — the assistant is already in that session and can
-    carry on from there. Your messages stay on this machine and are never sent to
-    the Understudy server, but a password you never type is safer than one that is
-    only stored carefully.</span>
-</div>
+<div class="chat-wrap">
+  <div class="card chat-col">
+    <div class="chat-head">
+      <h2>Conversation</h2>
+      <div class="row" style="gap:14px">
+        <span class="state" id="state"><span class="dot"></span><span id="state-word">not started</span></span>
+        <a href="#" id="end" class="t-mut" style="font-size:12px; display:none">End session</a>
+      </div>
+    </div>
 
-<div class="grid g2">
-  <div class="card" style="display:flex; flex-direction:column; min-height:520px">
-    <div class="card-title"><h2>Conversation</h2>
-      <span class="t-mut" style="font-size:12.5px" id="state">not started</span></div>
-
-    <div id="problem" class="notice n-bad" style="display:none; margin:12px 16px">
+    <div id="problem" class="notice n-bad" style="display:none; margin:12px 14px 0">
       <span class="dot" style="background:var(--bad)"></span>
       <span id="problem-text"></span>
     </div>
 
-    <div id="thread" style="flex:1; overflow-y:auto; max-height:420px; padding:6px 0">
-      <div class="card-pad" id="opening">
-        <p style="color:var(--ink-2); font-size:13.5px; margin:0 0 4px">
-          Tell it what you need — it works out where to go, and asks first if it
-          isn't sure.</p>
-        <p style="color:var(--ink-3); font-size:12.5px; margin:0 0 12px">
-          Try one of these:</p>
-        <div id="chips" style="display:flex; flex-wrap:wrap; gap:8px"></div>
+    <div id="thread" class="thread">
+      <div class="opener" id="opening">
+        <div class="mark">U</div>
+        <h3>What do you need doing?</h3>
+        <p>It works out where to go on its own, and asks first when it isn't
+          sure. Try one of these:</p>
+        <div class="chip-wrap" id="chips"></div>
       </div>
     </div>
 
-    <div class="card-pad" style="border-top:1px solid var(--line)">
+    <div class="composer">
       <form id="composer">
-        <label class="field" style="margin-bottom:8px">
-          <textarea id="msg" rows="3"
-                    placeholder="Search Google for a dentist in Leeds and open the first result  ·  Open Acme Billing and show me the invoices  ·  Fill in the booking form with my details"></textarea></label>
-        <div class="row" style="gap:8px">
-          <button class="btn btn-primary" type="submit" id="send">Send</button>
-          <button class="btn btn-ghost" type="button" id="end">End</button>
+        <div class="inputbox">
+          <textarea id="msg" rows="1" placeholder="Ask it to do something…"></textarea>
+          <div class="composer-foot">
+            <span class="composer-hint"><kbd>Enter</kbd> to send ·
+              <kbd>Shift</kbd>+<kbd>Enter</kbd> for a new line</span>
+            <button class="btn btn-primary btn-sm" type="submit" id="send">Send</button>
+          </div>
         </div>
+        <p class="composer-hint" style="margin:8px 2px 0">
+          <strong>Don't paste passwords here.</strong> Sign in yourself in the Data
+          Entry Browser — the assistant is already in that session. Messages stay on
+          this machine and never reach the {{ product }} server.</p>
       </form>
     </div>
   </div>
 
-  <div class="stack">
-    <div class="card card-pad" id="pagecard" style="display:none">
-      <div class="row-between" style="margin-bottom:8px; align-items:baseline">
-        <h3 style="margin:0" id="pagetitle">What it's looking at</h3>
-        <a id="pageopen" href="#" target="_blank" rel="noopener noreferrer"
-           class="t-mut" style="font-size:12px">open ↗</a>
+  <div class="chat-side">
+    <div class="bw" id="pagecard">
+      <div class="bw-bar">
+        <div class="bw-dots"><i></i><i></i><i></i></div>
+        <div class="bw-addr" id="pageaddr">nothing open yet</div>
+        <a class="bw-open" id="pageopen" href="#" target="_blank"
+           rel="noopener noreferrer" style="display:none">open ↗</a>
       </div>
-      <p class="t-mut" style="font-size:12px; margin:0 0 10px; white-space:nowrap;
-                              overflow:hidden; text-overflow:ellipsis" id="pageurl"></p>
-      <a id="shotlink" href="#" target="_blank" title="Open full size">
-        <img id="shot" src="" alt="The page the assistant is working on"
-             style="max-width:100%; border:1px solid var(--line); border-radius:6px"></a>
-      <p style="color:var(--ink-3); font-size:12px; margin:8px 0 0">
-        Updates as it works. Your <strong>Data Entry Browser</strong> is doing this
-        for real — watch that window to see it live.</p>
+      <div class="bw-body">
+        <div class="bw-empty" id="pageempty">
+          The page it's working on appears here, and updates as it goes.
+        </div>
+        <a id="shotlink" href="#" target="_blank" title="Open full size" style="display:none">
+          <img id="shot" src="" alt="The page the assistant is working on"></a>
+      </div>
     </div>
-    <div class="card card-pad">
-      <h3 style="margin-bottom:8px">If you'll do it again, record it</h3>
+
+    <div class="card card-pad" style="flex:0 0 auto">
+      <h3 style="margin-bottom:6px">If you'll do it again, record it</h3>
       <p style="color:var(--ink-2); font-size:13px; margin:0">
         This thinks it through afresh every time — slower, and it costs a model
         call per step. <a href="/assistant?tab=record">Recording it</a> gives you
@@ -87,10 +88,8 @@
 <script>
 let chatId = null;
 const thread = document.getElementById('thread');
+const box = document.getElementById('msg');
 
-// Examples belong in the empty conversation, not in a card further down the
-// page that nobody scrolls to. One click loads it into the box so the first
-// message costs no typing at all.
 const SUGGESTIONS = [
   "Search Google for a dentist in Leeds and open the first result",
   "Open the Acme Billing invoices page and tell me how many there are",
@@ -100,34 +99,35 @@ const SUGGESTIONS = [
 ];
 
 (function seedChips() {
-  const box = document.getElementById('chips');
-  if (!box) return;
+  const host = document.getElementById('chips');
+  if (!host) return;
   SUGGESTIONS.forEach(text => {
     const chip = document.createElement('button');
     chip.type = 'button';
     chip.className = 'chip';
-    chip.style.cssText = 'cursor:pointer; text-align:left; font-size:12.5px';
     chip.textContent = text;
-    chip.addEventListener('click', () => {
-      const box2 = document.getElementById('msg');
-      box2.value = text;
-      box2.focus();
-    });
-    box.appendChild(chip);
+    chip.addEventListener('click', () => { box.value = text; grow(); box.focus(); });
+    host.appendChild(chip);
   });
 })();
 
+// ── state ───────────────────────────────────────────────────────────────────
+function setState(word, cls) {
+  const el = document.getElementById('state');
+  el.className = 'state' + (cls ? ' ' + cls : '');
+  document.getElementById('state-word').textContent = word;
+}
 function fail(text) {
-  const box = document.getElementById('problem');
   document.getElementById('problem-text').textContent = text;
-  box.style.display = '';
+  document.getElementById('problem').style.display = '';
 }
 function clearProblem() { document.getElementById('problem').style.display = 'none'; }
 
+// ── markdown, by hand ───────────────────────────────────────────────────────
 // The model writes markdown because models write markdown. Showing it raw —
 // "**Databricks** – Free Training" — makes a finished product look like a debug
-// console. Parsed by hand and built as DOM nodes: the text originates from web
-// pages we do not control, so it never goes near innerHTML.
+// console. Built as DOM nodes: the text originates from web pages we do not
+// control, so it never goes near innerHTML.
 function inline(parent, text) {
   const re = /(\*\*[^*]+\*\*)|(https?:\/\/[^\s)]+)/g;
   let last = 0, m;
@@ -150,25 +150,18 @@ function inline(parent, text) {
 
 function renderReply(host, text) {
   // Models often return a numbered list as one long line. Break it back apart so
-  // "top 5 links" actually reads as five things.
-  // Only split on NUMBERED items. Treating every " - " as a bullet tore
-  // "CHARGE - Blender Open Movie" into two, orphaning its bold markers. A dash
-  // inside a sentence is punctuation far more often than it is a list.
+  // "top 5 links" actually reads as five things. Only split on NUMBERED items —
+  // treating every " - " as a bullet tore "CHARGE - Blender Open Movie" in two.
   const normalised = String(text || '')
     .replace(/\s+(\d{1,2})\.\s+\*\*/g, '\n$1. **')
-    .replace(/\*\*\s*$/, '');            // a stray unmatched marker at the end
+    .replace(/\*\*\s*$/, '');
   const lines = normalised.split('\n').map(l => l.trim()).filter(Boolean);
   let list = null;
   lines.forEach(line => {
     const item = line.match(/^(?:\d{1,2}\.|[-•])\s+(.*)$/);
     if (item) {
-      if (!list) {
-        list = document.createElement('ul');
-        list.style.cssText = 'margin:6px 0; padding-left:20px';
-        host.appendChild(list);
-      }
+      if (!list) { list = document.createElement('ul'); host.appendChild(list); }
       const li = document.createElement('li');
-      li.style.marginBottom = '4px';
       inline(li, item[1]);
       list.appendChild(li);
     } else {
@@ -181,74 +174,126 @@ function renderReply(host, text) {
   });
 }
 
+// ── messages ────────────────────────────────────────────────────────────────
+// A step reads as "click — clicked 'Submit'". The verb is already the first
+// word of the result, so printing both is noise; the verb becomes the label and
+// the result keeps the detail.
+function stepRow(s) {
+  const row = document.createElement('div');
+  const result = String(s.result || s.note || '');
+  row.className = 'step' + (/^(failed|refused)/.test(result) ? ' bad' : '');
+  const verb = document.createElement('span');
+  verb.className = 'verb';
+  verb.textContent = String(s.action || '').split(/\s+/)[0] || '·';
+  const what = document.createElement('span');
+  what.className = 'step-what';
+  what.textContent = result || s.action || '';
+  row.append(verb, what);
+  return row;
+}
+
 function bubble(m) {
   const mine = m.who === 'you';
   const wrap = document.createElement('div');
-  wrap.className = 'card-pad';
-  wrap.style.cssText = 'border-top:1px solid var(--line); font-size:13.5px';
-  const who = document.createElement('div');
-  who.style.cssText = 'font-size:11px; text-transform:uppercase; letter-spacing:.04em;'
-                    + 'color:var(--ink-4); margin-bottom:4px';
-  who.textContent = mine ? 'You' : 'Assistant';
+  wrap.className = 'msg ' + (mine ? 'you' : 'bot');
+
+  if (!mine) {
+    const mark = document.createElement('div');
+    mark.className = 'mark';
+    mark.textContent = 'U';
+    wrap.appendChild(mark);
+  }
+
   const body = document.createElement('div');
-  body.style.color = mine ? 'var(--ink)' : 'var(--ink-2)';
-  body.style.lineHeight = '1.6';
+  body.className = 'bubble'
+    + (m.status === 'ask' || m.status === 'confirm' ? ' asking' : '')
+    + (m.status === 'stuck' ? ' wrong' : '');
   if (mine) { body.textContent = m.text; } else { renderReply(body, m.text); }
-  wrap.append(who, body);
+
   if (m.steps && m.steps.length) {
     const det = document.createElement('details');
-    det.style.cssText = 'margin-top:6px; font-size:12px; color:var(--ink-3)';
+    det.className = 'steps';
     const sum = document.createElement('summary');
-    sum.style.cursor = 'pointer';
     sum.textContent = m.steps.length + (m.steps.length === 1 ? ' action' : ' actions');
-    const list = document.createElement('div');
-    list.style.cssText = 'padding:6px 0 0 10px; line-height:1.7';
-    m.steps.forEach(s => {
-      const row = document.createElement('div');
-      row.textContent = (s.action || '') + ' — ' + (s.result || s.note || '');
-      list.appendChild(row);
-    });
-    det.append(sum, list);
-    wrap.appendChild(det);
+    det.appendChild(sum);
+    m.steps.forEach(s => det.appendChild(stepRow(s)));
+    body.appendChild(det);
   }
+  wrap.appendChild(body);
   return wrap;
 }
 
+// The pending turn is a message like any other. Half a minute of silence with
+// "working…" in the corner is where people reach for the reload button.
+function pending(doing) {
+  const wrap = document.createElement('div');
+  wrap.className = 'msg bot';
+  wrap.id = 'pending';
+  const mark = document.createElement('div');
+  mark.className = 'mark';
+  mark.textContent = 'U';
+  const body = document.createElement('div');
+  body.className = 'bubble';
+  const dots = document.createElement('div');
+  dots.className = 'typing';
+  dots.append(document.createElement('i'), document.createElement('i'),
+              document.createElement('i'));
+  body.appendChild(dots);
+  if (doing) {
+    const note = document.createElement('div');
+    note.className = 'doing';
+    note.textContent = doing;
+    body.appendChild(note);
+  }
+  wrap.append(mark, body);
+  return wrap;
+}
+
+let waiting = false, doingNow = '';
+
 function draw(messages, page) {
+  const stuck = thread.scrollHeight - thread.scrollTop - thread.clientHeight > 60;
   thread.innerHTML = '';
   messages.forEach(m => thread.appendChild(bubble(m)));
-  thread.scrollTop = thread.scrollHeight;
-  if (page && page.url) {
-    document.getElementById('pagecard').style.display = '';
-    // A hundred characters of Google query string tells nobody anything. Lead
-    // with where it is; keep the full address one hover or one click away.
-    let host = page.url, path = '';
-    try {
-      const u = new URL(page.url);
-      host = u.hostname.replace(/^www\./, '');
-      path = u.pathname === '/' ? '' : u.pathname;
-    } catch (e) { /* not a URL we can parse — show it as-is */ }
-    document.getElementById('pagetitle').textContent = page.title || host;
-    const urlEl = document.getElementById('pageurl');
-    urlEl.textContent = host + path;
-    urlEl.title = page.url;
-    document.getElementById('pageopen').href = page.url;
-    if (page.shot) {
-      const src = '/evidence/' + page.shot + '?t=' + Date.now();
-      document.getElementById('shot').src = src;
-      document.getElementById('shotlink').href = src;
-    }
+  if (waiting) thread.appendChild(pending(doingNow));
+  if (!stuck) thread.scrollTop = thread.scrollHeight;
+  if (page && page.url) drawPage(page);
+}
+
+function drawPage(page) {
+  // A hundred characters of Google query string tells nobody anything. Lead with
+  // where it is; keep the full address one hover or one click away.
+  let host = page.url, path = '';
+  try {
+    const u = new URL(page.url);
+    host = u.hostname.replace(/^www\./, '');
+    path = u.pathname === '/' ? '' : u.pathname;
+  } catch (e) { /* not a URL we can parse — show it as-is */ }
+  const addr = document.getElementById('pageaddr');
+  addr.textContent = host + path;
+  addr.title = page.url;
+  const open = document.getElementById('pageopen');
+  open.href = page.url;
+  open.style.display = '';
+  if (page.shot) {
+    const src = '/evidence/' + page.shot + '?t=' + Date.now();
+    document.getElementById('shot').src = src;
+    document.getElementById('shotlink').href = src;
+    document.getElementById('shotlink').style.display = '';
+    document.getElementById('pageempty').style.display = 'none';
   }
 }
 
+// ── session ─────────────────────────────────────────────────────────────────
 async function ensureSession() {
   if (chatId) return true;
   const r = await fetch('/api/chat', {
     method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({})            // no URL — it decides where to go
+    body: JSON.stringify({})            // no address — it decides where to go
   });
   let d; try { d = await r.json(); } catch (e) { d = {}; }
   if (!d.chat_id) {
+    setState('not started', 'gone');
     fail(r.status === 503
       ? "Can't reach your Data Entry Browser. Open it from the desktop shortcut "
         + "(or run scripts/launch-chrome.sh), then try again."
@@ -261,54 +306,84 @@ async function ensureSession() {
   chatId = d.chat_id;
   const opening = document.getElementById('opening');
   if (opening) opening.remove();
-  draw(d.messages, null);
+  document.getElementById('end').style.display = '';
+  draw(d.messages || [], null);
   return true;
 }
 
 document.getElementById('composer').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const box = document.getElementById('msg');
   const text = box.value.trim();
-  if (!text) return;
+  if (!text || waiting) return;
   if (!await ensureSession()) return;
-  box.value = '';
+  box.value = ''; grow();
   document.getElementById('send').disabled = true;
-  document.getElementById('state').textContent = 'working…';
-  // Refresh the view while the turn is still running, so you can watch it move
-  // rather than stare at a picture of where it started.
+  waiting = true; doingNow = '';
+  setState('working', 'busy');
+
+  // Show the message immediately. Waiting for the round trip to echo back what
+  // somebody just typed makes a fast product feel broken.
+  thread.appendChild(bubble({who: 'you', text: text}));
+  thread.appendChild(pending(''));
+  thread.scrollTop = thread.scrollHeight;
+
+  // Refresh while the turn is still running, so you can watch it move rather
+  // than stare at a picture of where it started.
   const watching = setInterval(async () => {
     try {
       const p = await (await fetch('/api/chat/' + chatId)).json();
+      if (p.doing) doingNow = p.doing;
       if (p.messages) draw(p.messages, p.page);
     } catch (e) { /* mid-turn hiccup — the turn's own result is what matters */ }
   }, 2000);
+
   try {
     const r = await fetch('/api/chat/' + chatId + '/say', {
       method: 'POST', headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({message: text})
     });
-    let d;
-    try { d = await r.json(); } catch (e) { d = {}; }
+    let d; try { d = await r.json(); } catch (e) { d = {}; }
+    waiting = false;
     if (!r.ok || (!d.messages && d.message)) {
       fail(r.status === 404
         ? 'That conversation has ended — the service restarted. Start a new one.'
         : (d.message || ('Something went wrong (' + r.status + ').')));
-      document.getElementById('state').textContent = 'stopped';
+      setState('stopped', 'gone');
     } else {
       clearProblem();
       if (d.messages) draw(d.messages, d.page);
-      document.getElementById('state').textContent = 'ready';
+      setState('ready', 'live');
     }
   } catch (err) {
-    fail('Lost the connection to Understudy. Is the server still running?');
-    document.getElementById('state').textContent = 'lost connection';
+    waiting = false;
+    fail('Lost the connection to {{ product }}. Is the server still running?');
+    setState('lost connection', 'gone');
   }
   clearInterval(watching);
+  if (waiting === false) { const p = document.getElementById('pending'); if (p) p.remove(); }
   document.getElementById('send').disabled = false;
   box.focus();
 });
 
-document.getElementById('end').addEventListener('click', async () => {
+// ── the box ─────────────────────────────────────────────────────────────────
+// Enter sends. Everybody presses it; a textarea that swallows it and adds a
+// blank line reads as a form, and people then hunt for the button.
+function grow() {
+  box.style.height = 'auto';
+  box.style.height = Math.min(box.scrollHeight, 168) + 'px';
+}
+box.addEventListener('input', grow);
+box.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    document.getElementById('composer').requestSubmit();
+  }
+});
+grow();
+box.focus();
+
+document.getElementById('end').addEventListener('click', async (e) => {
+  e.preventDefault();
   if (chatId) await fetch('/api/chat/' + chatId + '/close', {method: 'POST'});
   location.reload();
 });

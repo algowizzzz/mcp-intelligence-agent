@@ -314,6 +314,7 @@ async def chat_state(chat_id: str) -> JSONResponse:
         return JSONResponse({"ok": False, "message": "That conversation has ended."},
                             status_code=404)
     return JSONResponse({"ok": True, "busy": session.busy,
+                         "doing": session.doing,
                          "messages": session.messages,
                          "page": await conversation.look(session)})
 

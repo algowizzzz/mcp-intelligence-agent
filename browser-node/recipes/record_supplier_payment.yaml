@@ -7,11 +7,11 @@ inputs:
 - name: supplier_invoice_reference
   label: Supplier invoice reference
   required: true
-  example: SUP-A58Y-1
+  example: SUP-KYTG-1
 - name: remittance_reference
   label: Remittance reference
   required: true
-  example: REM-A58Y-1
+  example: REM-KYTG-1
 - name: payment_method
   label: Payment method
   required: true
@@ -26,6 +26,8 @@ inputs:
   example: '2026-10-15'
 preamble: []
 steps:
+- click:
+    selector: html > body
 - fill:
     label: Supplier invoice reference
     value: '{supplier_invoice_reference}'

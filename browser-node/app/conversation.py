@@ -71,6 +71,11 @@ class Session:
         self.history: List[str] = []          # what the assistant has done
         self.messages: List[Dict[str, Any]] = []   # what the user sees
         self.busy = False
+        # What it is doing RIGHT NOW, in words a person would use. A turn takes
+        # half a minute and the page polls while it runs; without this the only
+        # honest thing it can show for that half minute is a spinner, and a
+        # spinner is where people reach for reload.
+        self.doing = ""
         self.touched = time.time()
 
     def say(self, who: str, text: str, **extra: Any) -> Dict[str, Any]:
@@ -157,6 +162,36 @@ def _justified(session: Session, url: str, message: str) -> str:
     if any(host == _host(u) for u in session.visited):
         return "you are already working on that site"
     return ""
+
+
+def _doing(verb: str, action: Dict[str, Any], snapshot: Dict[str, Any]) -> str:
+    """One line of plain English for the step about to run.
+
+    Named off the snapshot rather than the ref, because "clicking element 12" is
+    a fact about a number and tells the person watching nothing.
+    """
+    ref = action.get("ref")
+    name = ""
+    for element in snapshot.get("elements", []):
+        if element.get("ref") == ref:
+            name = str(element.get("name") or element.get("field_name") or "")[:44]
+            break
+    named = f" \u201c{name}\u201d" if name else ""
+    if verb == "goto":
+        return f"Opening {_host(action.get('url', '')) or 'the page'}\u2026"
+    if verb == "click":
+        return f"Clicking{named or ' something on the page'}\u2026"
+    if verb == "type":
+        return f"Typing into{named or ' the form'}\u2026"
+    if verb == "select":
+        return f"Choosing an option in{named or ' the form'}\u2026"
+    if verb == "press":
+        return f"Pressing {action.get('key') or 'Enter'}\u2026"
+    if verb == "read":
+        return "Reading the page\u2026"
+    if verb == "wait":
+        return "Waiting for the page\u2026"
+    return "Working\u2026"
 
 
 async def send(session: Session, message: str) -> Dict[str, Any]:
@@ -264,9 +299,14 @@ async def send(session: Session, message: str) -> Dict[str, Any]:
             # fourth. Stop and hand back, with what is actually in the way.
             attempts[signature] = attempts.get(signature, 0) + 1
             if attempts[signature] > 3:
-                last = next((s2.get("result", "") for s2 in reversed(steps)
-                             if s2.get("result", "").startswith("refused")
-                             or "could not" in s2.get("result", "")), "")
+                # Say what actually went wrong. Matching only "refused"/"could
+                # not" missed every result that starts with "failed:", and the
+                # person got "it keeps failing" with no hint of what — which is
+                # the one sentence that would have let them help.
+                last = next((str(s2.get("result", "")) for s2 in reversed(steps)
+                             if str(s2.get("result", "")).startswith(
+                                 ("refused", "failed"))
+                             or "could not" in str(s2.get("result", ""))), "")
                 session.history = history[-40:]
                 session.say("assistant",
                             "I keep trying the same thing and it keeps failing, so "
@@ -278,6 +318,7 @@ async def send(session: Session, message: str) -> Dict[str, Any]:
                 return {"ok": False}
 
             entry = {"step": step, "action": verb, "ref": action.get("ref")}
+            session.doing = _doing(verb, action, snapshot)
             try:
                 entry["result"] = await assistant._perform(
                     session.page, action, snapshot.get("_frame_of"), snapshot)
@@ -299,6 +340,7 @@ async def send(session: Session, message: str) -> Dict[str, Any]:
         return {"ok": False}
     finally:
         session.busy = False
+        session.doing = ""
         session.touched = time.time()
 
 

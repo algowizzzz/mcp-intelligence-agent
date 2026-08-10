@@ -1,0 +1,4 @@
+supplier_invoice_reference,remittance_reference,payment_method,amount_paid,payment_date
+SUP-KYTG-2,REM-KYTG-2,SWIFT,1122.00,2026-10-22
+SUP-KYTG-3,REM-KYTG-3,SWIFT,1233.00,2026-10-23
+SUP-KYTG-4,REM-KYTG-4,SWIFT,1344.00,2026-10-24
