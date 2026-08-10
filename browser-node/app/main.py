@@ -24,13 +24,14 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from fastapi import FastAPI, File, Form, Request, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 
 import yaml
 
 from . import assistant as assistant_mod
 from . import conversation
-from . import credentials, jobs, recipes, recorder
+from . import credentials, jobs, recipes, recorder, speech
 from .runner import BrowserPool, RecipeHalt, close_kept_pages, run_recipe
 
 logging.basicConfig(level=logging.INFO,
@@ -43,6 +44,28 @@ EVIDENCE = Path(__file__).resolve().parent.parent / "data" / "evidence"
 SAMPLE = Path(__file__).resolve().parent.parent / "sample_data"
 
 app = FastAPI(title="browser-node")
+
+# The dictation button posts audio here DIRECTLY from the page, rather than
+# through the platform like every other call. That is deliberate: browser-node
+# runs on this machine, the platform is the shared service, and audio of
+# somebody saying a password out loud is a password. It should not travel
+# through a process whose whole claim is that it holds nothing.
+#
+# The allowance is the platform's own origin and nothing else. A page on any
+# other site cannot forge an Origin header, and this server already binds to
+# 127.0.0.1 only.
+_PLATFORM_ORIGINS = [
+    o.strip() for o in os.getenv(
+        "PLATFORM_ORIGINS",
+        "http://127.0.0.1:8080,http://localhost:8080").split(",") if o.strip()
+]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_PLATFORM_ORIGINS,
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
+)
 pool = BrowserPool(CDP_URL)
 
 # batch_id -> asyncio.Task, so a running batch can be observed and cancelled.
@@ -58,6 +81,11 @@ async def _startup() -> None:
     jobs.init_db()
     EVIDENCE.mkdir(parents=True, exist_ok=True)
     logger.info("browser-node ready — CDP target %s", CDP_URL)
+    # Whisper's first run after a boot spends about eighteen seconds compiling
+    # Metal shaders, and every run after it takes half a second. Paying that on
+    # startup instead of on somebody's first sentence is the difference between
+    # "this is quick" and "this is broken".
+    asyncio.create_task(speech.warm())
 
 
 # ──────────────────────────────── run helpers ─────────────────────────────────
@@ -317,6 +345,30 @@ async def chat_state(chat_id: str) -> JSONResponse:
                          "doing": session.doing,
                          "messages": session.messages,
                          "page": await conversation.look(session)})
+
+
+@app.get("/api/speech")
+async def speech_status() -> JSONResponse:
+    """Whether to offer a microphone at all. A mic button that fails when you
+    press it is worse than no mic button."""
+    return JSONResponse(speech.status())
+
+
+@app.post("/api/transcribe")
+async def transcribe(audio: UploadFile = File(...)) -> JSONResponse:
+    """Spoken audio in, text out — on this machine, and no further.
+
+    Nothing is written to disk beyond a temp file that dies with the request,
+    and nothing is logged: the text of what somebody dictated gets the same
+    treatment as the text they type, which is that we do not keep it.
+    """
+    data = await audio.read()
+    suffix = Path(audio.filename or "clip.webm").suffix or ".webm"
+    try:
+        text = await speech.transcribe(data, suffix)
+    except speech.SpeechUnavailable as exc:
+        return JSONResponse({"ok": False, "message": str(exc)}, status_code=503)
+    return JSONResponse({"ok": True, "text": text})
 
 
 @app.post("/api/chat/{chat_id}/close")
@@ -612,16 +664,22 @@ async def save_recipe(request: Request):
             if i == int(submit_index):
                 st["submit"] = True
 
-    path = recipes.RECIPES_DIR / f"{recipe_id}.yaml"
-    if path.exists() and not body.get("overwrite"):
+    # Always write to WRITE_DIR, never over the shipped catalogue — an overwrite
+    # shadows the shipped recipe instead of editing it, so the file under review
+    # stays as its author left it. The conflict check still spans both dirs, so
+    # "already exists" means the same thing it always did.
+    path = recipes.WRITE_DIR / f"{recipe_id}.yaml"
+    if recipes.source_path(recipe_id) is not None and not body.get("overwrite"):
         return JSONResponse({"message": f"A recipe called {recipe_id} already exists."},
                             status_code=409)
-    recipes.RECIPES_DIR.mkdir(parents=True, exist_ok=True)
+    recipes.WRITE_DIR.mkdir(parents=True, exist_ok=True)
     path.write_text(yaml.safe_dump(proposal, sort_keys=False, allow_unicode=True))
 
     try:
         recipes.get(recipe_id)
     except (recipes.RecipeError, KeyError) as exc:
+        # Dropping the copy we just wrote uncovers the shipped recipe again, which
+        # is the right state to fall back to.
         path.unlink(missing_ok=True)
         return JSONResponse({"message": f"That recording can't be saved yet: {exc}"},
                             status_code=400)

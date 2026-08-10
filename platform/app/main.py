@@ -44,6 +44,9 @@ templates.env.globals["product"] = PRODUCT_NAME
 # it. Split at the first space so the wordmark can set the product name in full
 # weight with the category quiet beneath — and so a one-word name still works,
 # it just gets an empty second line.
+# The dictation button posts audio straight to browser-node rather than through
+# here — see speech.py for why — so the page needs its address.
+templates.env.globals["node_url"] = runs.BROWSER_NODE_URL
 templates.env.globals["product_mark"] = PRODUCT_NAME.split(" ")[0]
 templates.env.globals["product_kind"] = PRODUCT_NAME.partition(" ")[2]
 

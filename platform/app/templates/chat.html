@@ -44,8 +44,18 @@
         <div class="inputbox">
           <textarea id="msg" rows="1" placeholder="Ask it to do something…"></textarea>
           <div class="composer-foot">
-            <span class="composer-hint"><kbd>Enter</kbd> to send ·
-              <kbd>Shift</kbd>+<kbd>Enter</kbd> for a new line</span>
+            <div class="row" style="gap:10px; align-items:center; min-width:0">
+              <button type="button" class="mic" id="mic" style="display:none">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                     stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                  <path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/>
+                  <path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4"/>
+                </svg>
+                <span id="mic-word">Speak</span>
+              </button>
+              <span class="composer-hint" id="hint"><kbd>Enter</kbd> to send ·
+                <kbd>Shift</kbd>+<kbd>Enter</kbd> for a new line</span>
+            </div>
             <button class="btn btn-primary btn-sm" type="submit" id="send">Send</button>
           </div>
         </div>
@@ -399,6 +409,87 @@ document.getElementById('composer').addEventListener('submit', async (e) => {
   if (waiting === false) { const p = document.getElementById('pending'); if (p) p.remove(); }
   document.getElementById('send').disabled = false;
   box.focus();
+});
+
+// ── dictation ───────────────────────────────────────────────────────────────
+// Audio goes STRAIGHT to browser-node on 127.0.0.1, not through the platform.
+// Everything else on this page is proxied; this deliberately is not, because
+// somebody saying "the password is..." out loud has just made that audio a
+// password, and the platform's one real claim is that it holds nothing.
+//
+// The transcript lands in the box as ordinary text. Nothing sends itself — a
+// 31 MB model is decent, not perfect, and a misheard name should cost one
+// keystroke rather than one wrong record in a live system.
+const NODE = {{ node_url|tojson }};
+const mic = document.getElementById('mic');
+const micWord = document.getElementById('mic-word');
+let recorder = null, chunks = [], stream = null;
+
+function micState(word, cls) {
+  mic.className = 'mic' + (cls ? ' ' + cls : '');
+  micWord.textContent = word;
+  mic.disabled = cls === 'busy';
+}
+
+// Only offer it if it will actually work. A microphone button that fails when
+// you press it is worse than no microphone button.
+(async function offerMic() {
+  if (!navigator.mediaDevices || !window.MediaRecorder) return;
+  try {
+    const r = await fetch(NODE + '/api/speech');
+    const d = await r.json();
+    if (d.available) mic.style.display = '';
+  } catch (e) { /* browser-node not up — no microphone, no complaint */ }
+})();
+
+async function startTalking() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({audio: true});
+  } catch (e) {
+    fail('I could not reach your microphone. Allow access for this page and try again.');
+    return;
+  }
+  const kind = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+    ? 'audio/webm;codecs=opus' : '';
+  recorder = kind ? new MediaRecorder(stream, {mimeType: kind}) : new MediaRecorder(stream);
+  chunks = [];
+  recorder.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+  recorder.onstop = transcribe;
+  recorder.start();
+  micState('Stop', 'rec');
+  mic.prepend(Object.assign(document.createElement('span'), {className: 'blip'}));
+}
+
+async function transcribe() {
+  (stream ? stream.getTracks() : []).forEach(t => t.stop());
+  stream = null;
+  micState('Transcribing…', 'busy');
+  const blob = new Blob(chunks, {type: (recorder && recorder.mimeType) || 'audio/webm'});
+  const body = new FormData();
+  body.append('audio', blob, 'clip.webm');
+  try {
+    const r = await fetch(NODE + '/api/transcribe', {method: 'POST', body: body});
+    const d = await r.json();
+    if (!r.ok || !d.ok) { fail(d.message || 'That recording could not be transcribed.'); }
+    else if (!d.text) { fail("I didn't catch anything — try again a bit closer to the mic."); }
+    else {
+      clearProblem();
+      // Append rather than replace: dictating a second sentence should add to
+      // what is there, the way talking does.
+      box.value = box.value.trim() ? box.value.replace(/\s*$/, ' ') + d.text : d.text;
+      grow();
+      box.focus();
+      box.setSelectionRange(box.value.length, box.value.length);
+    }
+  } catch (e) {
+    fail('Could not reach the Data Entry Browser to transcribe that.');
+  }
+  micState('Speak', '');
+}
+
+mic.addEventListener('click', () => {
+  if (recorder && recorder.state === 'recording') { recorder.stop(); recorder = null; }
+  else { startTalking(); }
 });
 
 // ── the box ─────────────────────────────────────────────────────────────────

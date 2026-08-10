@@ -487,3 +487,28 @@ body.nav-collapsed #navtoggle { padding-left: 16px; }
 .bw-body > a { display: block; width: 100%; margin: auto 0 }
 .bw-empty { padding: 30px 24px; text-align: center; color: var(--ink-4);
             font-size: 12.5px; max-width: 34ch; line-height: 1.55 }
+
+/* ── Dictation ───────────────────────────────────────────────────────────────
+   The microphone sits inside the composer next to Send, because it is another
+   way to fill the same box — not a separate mode. What it produces lands in the
+   textarea as ordinary editable text and nothing is ever sent automatically:
+   whisper on a 31 MB model is decent, not perfect, and a name it mishears
+   should cost a keystroke to fix rather than a wrong record in a real system. */
+.mic {
+  display: inline-flex; align-items: center; gap: 6px;
+  border: 1px solid var(--line-2); background: var(--card); color: var(--ink-2);
+  border-radius: 20px; padding: 4px 11px 4px 9px; font-size: 12.5px;
+  cursor: pointer; font-family: inherit; line-height: 1.5;
+}
+.mic:hover { border-color: var(--accent-2); color: var(--accent) }
+.mic:disabled { opacity: .55; cursor: default }
+.mic svg { width: 13px; height: 13px; flex: 0 0 13px }
+
+/* Recording is a state somebody must never be in by accident, so it is the one
+   place in this UI that uses red as decoration rather than as an error. */
+.mic.rec { border-color: #fca5a5; background: var(--bad-bg); color: var(--bad) }
+.mic.rec .blip {
+  width: 8px; height: 8px; border-radius: 50%; background: var(--bad);
+  animation: pulse 1.1s ease-in-out infinite;
+}
+.mic.busy { border-color: var(--accent-2); background: var(--accent-bg); color: var(--accent) }

@@ -74,3 +74,4 @@ requirements/pending/REQ-19*, REQ-20*   the specs this was built from
 3. **Nothing is deleted.** Automations retire; versions accumulate; the audit log
    is append-only.
 4. **The shared service never holds a target-system password.**
+- [12 — Dictation](12-dictation.md) — talk instead of typing; whisper.cpp, 31 MB, on this machine only
