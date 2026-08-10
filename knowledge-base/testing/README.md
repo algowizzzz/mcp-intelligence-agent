@@ -1,6 +1,6 @@
 # Testing — index
 
-**11 suites, 166 assertions.** Platform 92, browser-node 74.
+**12 suites, 172 assertions.** Platform 92, browser-node 80.
 
 Every suite is integration or end-to-end: driven through the real HTTP surface or
 a real browser against a real page. There are no unit tests, deliberately — the
@@ -30,6 +30,7 @@ was passing while the thing it tested was broken. See
 | `browser-node/tests/assistant_real_sites.py` | [assistant-real-sites.md](assistant-real-sites.md) | 17 | The live model doing real jobs, honestly |
 | `browser-node/tests/assistant_popups.py` | [assistant-popups.md](assistant-popups.md) | 10 | Overlays, native dialogs, modals, frames |
 | `browser-node/tests/chat_journeys.py` | [chat-journeys.md](chat-journeys.md) | 9 | Whole jobs, in conversation, on real sites |
+| `browser-node/tests/recorder_build.py` | [bugs-found.md](bugs-found.md) | 6 | What the recorder turns a click into |
 | `browser-node/tests/speech.py` | [../12-dictation.md](../12-dictation.md) | 11 | Dictation and live partials, on speech this suite generates itself |
 
 Also: [known-issues.md](known-issues.md) — what is currently failing or flaky,

@@ -67,3 +67,44 @@ into the evidence string, so a case passed because the agent *claimed* it had
 read a modal. And an assertion passed on a page-title fragment leaking into the
 text sample, so a run that never closed an ad "passed". See
 [test-integrity.md](test-integrity.md).
+
+## The recorder bound a row click to the wrong field
+
+Found 2026-08-10, from a user's own recording, not from a test.
+
+A recorded "create invoice" halted on every row with:
+
+    Could not find or act on row containing 'bmbm' in customer-results within 10s
+
+`bmbm` was the invoice reference. It was being looked for in the **customer**
+list, which contains customer ids and company names and never an invoice number.
+
+The recorder built the row step like this:
+
+```python
+ref = inputs[-1]["name"] if inputs else None      # the last field typed in
+steps.append({"click_row": {"containing": "{%s}" % ref}})
+```
+
+The comment above it said "the value that was searched for becomes the thing to
+match on" — but nothing checked that. It took whichever field had been typed in
+most recently and assumed that was the search term.
+
+That assumption holds only if you type in the search box. The lookup here shows
+five customers; reading five rows is quicker than typing, so the user clicked the
+one they wanted. No `fill` was recorded for the search box, `inputs[-1]` was
+still the invoice reference from two steps earlier, and the binding attached
+itself to that.
+
+**Nothing was wrong with the recording.** The recorder mistranslated it, and the
+recipe read plausibly enough to publish.
+
+Now the row matches on the text it actually contained, and becomes a placeholder
+only when that text really is one of the recorded values. A row picked by hand
+keeps its literal text — which is at least what happened, and is visible in
+review, where a wrong placeholder only fails at run time.
+
+Worth naming: **the recorder's translation step had no tests at all.** Every
+recorder test drove a browser and checked that events were captured; none
+checked what the events were turned into. That is where this lived.
+`tests/recorder_build.py` covers it now.

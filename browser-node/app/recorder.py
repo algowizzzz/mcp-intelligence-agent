@@ -273,11 +273,31 @@ def build_recipe(events: List[Dict[str, Any]], entry_url: str,
             labels.append("")
 
         elif verb == "click_row":
-            # The value that was searched for becomes the thing to match on.
-            ref = inputs[-1]["name"] if inputs else None
+            # Match on what the row ACTUALLY said, and turn it into a placeholder
+            # only when that text really is one of the values typed in.
+            #
+            # This used to take `inputs[-1]` — the most recent field, whatever it
+            # happened to be — on the assumption that the last thing you typed
+            # was the thing you searched for. That holds only if you type in the
+            # search box. Click a row you can already see, as anybody does with a
+            # five-row list, and no fill is recorded: the binding silently
+            # attached to the previous field instead. One real recording ended up
+            # hunting the CUSTOMER list for an INVOICE REFERENCE, and every run
+            # halted on "could not find a row containing 'bmbm'".
+            literal = (ev.get("containing") or "").strip()
+            ref = None
+            if literal:
+                for candidate in reversed(inputs):
+                    value = str(candidate.get("example") or "").strip()
+                    if value and value.lower() in literal.lower():
+                        ref = candidate["name"]
+                        break
             steps.append({"click_row": {
                 "within": ev.get("within", ""),
-                "containing": "{%s}" % ref if ref else ev.get("containing", ""),
+                # No match means this row was picked by hand rather than searched
+                # for. Keep the literal text: it is at least what happened, and
+                # review flags it, where a wrong placeholder just fails at run time.
+                "containing": "{%s}" % ref if ref else literal,
             }})
             labels.append("")
 
