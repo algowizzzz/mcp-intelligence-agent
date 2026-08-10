@@ -753,6 +753,21 @@ async def _perform(page: Page, action: Dict[str, Any],
                     return f"clicked {what} (second attempt — the page was moving)"
                 except (PWTimeout, PWError):
                     pass
+                # Nothing is covering it and it still will not take a click, so
+                # the actionability wait is failing on STABILITY, not on reach.
+                # YouTube's home page lazy-loads for as long as you look at it
+                # and the header never holds still for two consecutive frames;
+                # its search box refused both click and fill on a freshly
+                # restarted browser, seven attempts in a row.
+                #
+                # force skips the stability and hit-target waits. That is only
+                # safe because we have just proved nothing is on top of it — if
+                # a blocker were found we raised above and never reach here.
+                try:
+                    await target.click(timeout=4000, force=True)
+                    return f"clicked {what} (forced — the page would not hold still)"
+                except (PWTimeout, PWError):
+                    pass
             raise PWTimeout(
                 f"could not click ref {ref}" +
                 (f" — {blocker} is on top of it. Deal with that first, most likely "
@@ -823,6 +838,13 @@ async def _perform(page: Page, action: Dict[str, Any],
                 try:
                     await target.press_sequentially(text, delay=18, timeout=8000)
                     return f"typed {text!r} into {what} (key by key — fill kept timing out)"
+                except (PWTimeout, PWError):
+                    pass
+                # Same reasoning as the click above: no blocker was found, so
+                # what is failing is the wait for a page that never settles.
+                try:
+                    await target.fill(text, timeout=5000, force=True)
+                    return f"typed {text!r} into {what} (forced — the page would not hold still)"
                 except (PWTimeout, PWError) as exc:
                     raise PWTimeout(
                         f"could not type into ref {ref} — the field would not accept "

@@ -42,6 +42,40 @@ silently ignored produces behaviour that looks like a race condition. If a value
 you pass never arrives, check that the thing receiving it is actually being
 called with it.
 
+### YouTube's search box, through the chat only
+
+Unresolved, and worth writing down properly because the shape of it is unusual.
+
+Ask the chat to search YouTube and every `type` and `click` on the search input
+times out — seven attempts, on a freshly restarted browser with one tab open.
+The run ends safely (nothing is entered) but the job cannot be done.
+
+The same element, in the same browser, in the same context, filled by hand from
+a script, works **every time**. Six hypotheses were tested and all six were
+wrong:
+
+| Hypothesis | Result |
+|---|---|
+| Stale `data-bn-pass`, so the locator matches nothing | Matched 1, filled fine |
+| The model call between snapshot and action lets the page re-render | Tested at 0s, 3s, 8s — all fine |
+| The tab is backgrounded, so the stability wait never settles | Filled fine backgrounded |
+| A duplicate or detached clone carries the same ref | Exactly one node, connected, visible, 515×24 |
+| `DIALOG_JS` (the session page has it, a plain page does not) | Four alternating trials, all fine |
+| The browser was loaded (30+ tabs) | Same failure on a clean browser, one tab |
+
+`force=True` was added as a last resort for both verbs and **still** times out,
+which is the strangest part: force skips the actionability waits entirely, so
+what remains is not a busy page.
+
+What is NOT ruled out: something about the page as the conversation loop drives
+it that a standalone script does not reproduce. The next thing to try is
+capturing a Playwright trace from inside a live turn rather than reasoning about
+it from outside.
+
+**Workaround that works today:** skip the search box — "open
+https://www.youtube.com/results?search_query=mrbeast" navigates straight to
+results, and `goto` has never been the problem.
+
 ## Flaky, not failing
 
 ### `assistant_popups` scores 7–9/10 on a loaded machine
