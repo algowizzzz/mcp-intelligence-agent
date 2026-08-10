@@ -383,6 +383,10 @@ ACTIONS = {
     "select": "Choose an option in the dropdown with this ref.",
     "goto": "Navigate to a URL.",
     "wait": "Wait briefly for the page to settle.",
+    "press": ("Press a key — Enter, Escape or Tab — optionally in a field (ref). "
+              "Enter submits a search or a form the way a person would, which "
+              "works when a suggestion list is covering the button. Escape closes "
+              "that list."),
     "read": ("Read the full text of a region you cannot see enough of — a table, a "
              "panel, a list. Give a ref to read around, or omit it for the whole "
              "page. Use this instead of guessing at content the summary truncated."),
@@ -476,6 +480,8 @@ class AnthropicPlanner:
                     "ref": {"type": "integer",
                             "description": "Element ref from the current page listing"},
                     "text": {"type": "string", "description": "Text to type"},
+                    "key": {"type": "string",
+                            "description": "For press: Enter, Escape or Tab"},
                     "value": {"type": "string", "description": "Option value to select"},
                     "url": {"type": "string", "description": "URL for goto"},
                     "note": {"type": "string",
@@ -556,6 +562,10 @@ class DeepSeekPlanner:
                             "ref": {"type": "integer",
                                     "description": "Element ref from the current page"},
                             "text": {"type": "string", "description": "Text to type"},
+                        "key": {"type": "string",
+                                "description": "For press: Enter, Escape or Tab"},
+                    "key": {"type": "string",
+                            "description": "For press: Enter, Escape or Tab"},
                             "prompt_answer": {
                                 "type": "string",
                                 "description": ("If this click may raise a pop-up that "
@@ -787,6 +797,19 @@ async def _perform(page: Page, action: Dict[str, Any],
     if kind == "wait":
         await page.wait_for_timeout(1200)
         return "waited"
+    if kind == "press":
+        # A search box with an open suggestion list has its submit button covered.
+        # A person presses Enter; without this the model can only keep clicking a
+        # button it cannot reach — which is exactly how a real session burned
+        # fourteen actions on one covered element.
+        key = (action.get("key") or "Enter").capitalize()
+        if key not in ("Enter", "Escape", "Tab"):
+            return f"refused: only Enter, Escape and Tab can be pressed (got {key!r})"
+        if target is not None:
+            await target.press(key, timeout=10_000)
+        else:
+            await page.keyboard.press(key)
+        return f"pressed {key}" + (f" in {what}" if ref else "")
     if kind == "read":
         # Offering `read` unconditionally made the model reach for it by reflex —
         # on a short page it read the same complete text three times and the run

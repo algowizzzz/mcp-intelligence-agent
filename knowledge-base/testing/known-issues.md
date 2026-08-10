@@ -5,8 +5,27 @@ a relaxed assertion; a failing case stays failing until it is fixed.
 
 ## Failing
 
-**Nothing.** All nine suites pass — 101 platform and browser-node assertions plus
-9 end-to-end chat journeys.
+### `chat_journeys` J-4 — starting a YouTube video, 8/9
+
+The assistant cannot get the video playing within a turn's 12 actions.
+
+**It was passing for the wrong reason.** In the run where it went green, the
+transcript shows the assistant *also* ran out of steps — YouTube had simply
+autoplayed. Autoplay depends on the browser's engagement score for the domain, so
+the assertion was measuring Chrome's autoplay policy rather than anything we did.
+Once autoplay stopped kicking in, the truth showed.
+
+That makes it a genuine gap, not a regression: it has never actually started a
+video. Likely fixes, in order of appeal: allow `press` to send Space or `k`
+(YouTube's own play shortcut) rather than only Enter/Escape/Tab; or raise the
+per-turn budget for media pages, which are click-heavy before anything happens.
+
+Worth remembering: **a test that passes because of something you did not control
+is not passing.** This is the third time in this repo an assertion has been green
+for a reason unrelated to the code — see
+[test-integrity.md](test-integrity.md).
+
+The rest pass: 92 platform assertions, 55 browser-node, 8 of 9 journeys.
 
 The two long-standing failures documented here (demoqa typing into an `<a>`, and
 the P-4 modal) were **one bug**, found on 2026-08-09:

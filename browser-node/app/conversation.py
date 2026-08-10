@@ -192,6 +192,12 @@ async def send(session: Session, message: str) -> Dict[str, Any]:
 
         # Everything said so far, so "click the other one" means something.
         history = list(session.history)
+        # The rails from run_task were never ported here when conversations were
+        # added, and it showed: a real session clicked the same covered element
+        # FOURTEEN times across two turns, burning both budgets and telling the
+        # person nothing. A loop that can act needs these, whatever shape it is.
+        attempts: Dict[str, int] = {}
+        done_well: set = set()
         for step in range(1, STEPS_PER_TURN + 1):
             snapshot = await assistant._snapshot(session.page)
             for confirmed in snapshot.get("confirmations_accepted", []):
@@ -244,12 +250,41 @@ async def send(session: Session, message: str) -> Dict[str, Any]:
                     return {"ok": False}
                 session.visited.append(target)
 
+            signature = f"{verb}:{action.get('ref')}"
+
+            # Something that already worked is not repeated — that is how an agent
+            # submits a form twice.
+            if signature in done_well and verb in ("click", "select", "goto"):
+                history.append(f"refused: {signature} already worked — read the page")
+                steps.append({"step": step, "action": verb, "ref": action.get("ref"),
+                              "result": "refused: that already worked"})
+                continue
+
+            # And something that has failed the same way three times will fail a
+            # fourth. Stop and hand back, with what is actually in the way.
+            attempts[signature] = attempts.get(signature, 0) + 1
+            if attempts[signature] > 3:
+                last = next((s2.get("result", "") for s2 in reversed(steps)
+                             if s2.get("result", "").startswith("refused")
+                             or "could not" in s2.get("result", "")), "")
+                session.history = history[-40:]
+                session.say("assistant",
+                            "I keep trying the same thing and it keeps failing, so "
+                            "I've stopped rather than keep going. "
+                            + (f"The problem: {last[:180]} " if last else "")
+                            + "Tell me what to try instead.",
+                            steps=steps, status="stuck",
+                            url=session.page.url if session.page else "")
+                return {"ok": False}
+
             entry = {"step": step, "action": verb, "ref": action.get("ref")}
             try:
                 entry["result"] = await assistant._perform(
                     session.page, action, snapshot.get("_frame_of"), snapshot)
             except (PWTimeout, PWError) as exc:
                 entry["result"] = f"failed: {str(exc).splitlines()[0][:160]}"
+            if not str(entry["result"]).startswith(("failed", "refused")):
+                done_well.add(signature)
             history.append(entry["result"])
             steps.append(entry)
 
