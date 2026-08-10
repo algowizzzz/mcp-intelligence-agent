@@ -785,8 +785,50 @@ async def _perform(page: Page, action: Dict[str, Any],
                         if not e.get("click_only") and not e.get("readonly")][:6]
             return (f"refused: ref {ref} is a {listed.get('kind')} — you cannot type "
                     f"into it. Fillable refs here: {fillable or 'none on this page'}.")
-        await target.fill(action.get("text", ""), timeout=10_000)
-        return f"typed {action.get('text', '')!r} into {what}"
+        text = action.get("text", "")
+        try:
+            await target.fill(text, timeout=10_000)
+        except PWTimeout:
+            # `click` has had a second attempt for a moving page since the
+            # ad-heavy demoqa work; `type` never did, and the asymmetry showed.
+            # A live session asked for a YouTube search and got three identical
+            # "Locator.fill: Timeout" failures in a row, then the three-strike
+            # rail — while the element was provably present, visible, editable
+            # and on top the whole time. The same request through the same code
+            # succeeded minutes later, so this is contention on a busy browser,
+            # not a bad ref: fill's actionability wait loses a race it would win
+            # on the retry.
+            #
+            # So: bring it into view, focus it the way a person would, and fill
+            # again. If even that loses, fall back to typing key by key — it
+            # goes through a different path in Playwright and does not wait on
+            # the same stability check.
+            try:
+                await target.scroll_into_view_if_needed(timeout=4000)
+                await target.click(timeout=4000)
+                await target.fill(text, timeout=6000)
+                return f"typed {text!r} into {what} (second attempt — the page was busy)"
+            except (PWTimeout, PWError):
+                blocker = await _whats_covering(scope, ref)
+                if blocker:
+                    # RAISE, do not return. `click` signals a genuine failure by
+                    # raising, and the caller prefixes "failed:" — which is what
+                    # the repeat-refusal rail keys on. Returning the same words
+                    # instead marked three dead type attempts as SUCCEEDED, so
+                    # the rail then refused the retry as "already worked" and two
+                    # suites went stuck on runs that should simply have retried.
+                    raise PWTimeout(
+                        f"could not type into ref {ref} — {blocker} is on top of "
+                        f"it. Deal with that first, most likely by closing it.")
+                try:
+                    await target.press_sequentially(text, delay=18, timeout=8000)
+                    return f"typed {text!r} into {what} (key by key — fill kept timing out)"
+                except (PWTimeout, PWError) as exc:
+                    raise PWTimeout(
+                        f"could not type into ref {ref} — the field would not accept "
+                        f"input after three tries ({str(exc).splitlines()[0][:70]}). "
+                        f"The browser may be busy; try again or use a different field.")
+        return f"typed {text!r} into {what}"
     if kind == "select":
         await target.select_option(value=action.get("value", ""), timeout=10_000)
         return f"selected {action.get('value')!r} in {what}"

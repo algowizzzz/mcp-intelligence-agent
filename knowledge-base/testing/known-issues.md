@@ -44,6 +44,29 @@ called with it.
 
 ## Flaky, not failing
 
+### `assistant_popups` scores 7–9/10 on a loaded machine
+
+Five consecutive runs on 2026-08-10 gave 8, 7, 7, 9 and 8 out of 10, with a
+different test failing each time and the same message every time: *"Stopped: the
+action was carried out once and the page shows no error"* — the repeat-refusal
+rail.
+
+**One of those runs had the code under test removed** (`git stash`) and scored
+the same 7/10, which is the only reason to trust the diagnosis: this is the
+machine, not the change. Chrome was at 28 tabs, browser-node had died, and
+several suites plus ad-hoc scripts had been driving one browser all evening.
+
+The shape is worth understanding, because it will come back. Under load a page
+responds slowly, the action lands but the page has not visibly moved, the model
+tries the same thing again, the rail refuses it as "already worked", and the run
+escalates to stuck. The rail is right in principle and the run is still safe —
+nothing is double-entered — but a busy browser turns a recoverable step into a
+dead run.
+
+**Before trusting any number from a model-driven suite, restart the automation
+Chrome and check the tab count.** A suite result from a loaded browser measures
+the browser.
+
 
 - **The shared Chrome profile.** All browser-node suites drive one browser. A
   suite that clears cookies signs another out. Cookie clearing is now scoped to a
