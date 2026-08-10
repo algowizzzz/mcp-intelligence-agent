@@ -1,5 +1,5 @@
 """
-Understudy — the platform (REQ-20).
+RiskGPT Automations — the platform (REQ-20).
 
 Server-rendered with Jinja2 plus small amounts of vanilla JS. Deliberate: the
 product is an internal enterprise tool where reliability and a fast first paint
@@ -34,12 +34,18 @@ logging.basicConfig(level=logging.INFO,
 logger = logging.getLogger("understudy")
 
 BASE = Path(__file__).resolve().parent
-PRODUCT_NAME = os.getenv("PRODUCT_NAME", "Understudy")
+PRODUCT_NAME = os.getenv("PRODUCT_NAME", "RiskGPT Automations")
 
 app = FastAPI(title=PRODUCT_NAME)
 app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
 templates = Jinja2Templates(directory=str(BASE / "templates"))
 templates.env.globals["product"] = PRODUCT_NAME
+# The rail is 232px wide, and "RiskGPT Automations" does not fit on one line of
+# it. Split at the first space so the wordmark can set the product name in full
+# weight with the category quiet beneath — and so a one-word name still works,
+# it just gets an empty second line.
+templates.env.globals["product_mark"] = PRODUCT_NAME.split(" ")[0]
+templates.env.globals["product_kind"] = PRODUCT_NAME.partition(" ")[2]
 
 
 @app.on_event("startup")

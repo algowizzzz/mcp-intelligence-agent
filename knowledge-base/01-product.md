@@ -20,7 +20,7 @@ The existing answers all fail in the same place:
 
 **We never see your passwords.**
 
-Understudy runs in the browser already sitting on the user's desk, in the session
+RiskGPT Automations runs in the browser already sitting on the user's desk, in the session
 they already opened. If a system is behind Okta with a hardware key, that is fine
 — a human satisfied it this morning, and the automation inherits the session.
 
@@ -53,7 +53,7 @@ of their team who currently does that entry by hand.
 
 > The data entry nobody should still be doing.
 >
-> Understudy fills in your internal admin systems the way your team does — in a
+> RiskGPT Automations fills in your internal admin systems the way your team does — in a
 > real browser, using the login they already have. No credentials to hand over,
 > no bots to license, no API required.
 

@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}{{ product }} — automation that runs in your browser{% endblock %}</title>
-<meta name="description" content="{% block description %}Understudy automates the internal admin tools your team fills in by hand — running in your own browser, with your own login. We never see your passwords.{% endblock %}">
+<meta name="description" content="{% block description %}{{ product }} automates the internal admin tools your team fills in by hand — running in your own browser, with your own login. We never see your passwords.{% endblock %}">
 <link rel="stylesheet" href="/static/app.css">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='23' font-size='19' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'>U</text></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230079c1'/><text x='16' y='23' font-size='19' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'>R</text></svg>">
 </head>
 <body class="pub">
 <div class="pub-nav">
   <a href="/" class="brand" style="text-decoration:none">
-    <div class="brand-mark">U</div>
-    <div class="brand-name" style="color:var(--ink)">{{ product }}</div>
+    <div class="brand-mark">R</div>
+    <div class="brand-name" style="color:var(--ink)">{{ product_mark }}{% if product_kind %}<small>{{ product_kind }}</small>{% endif %}</div>
   </a>
   <div class="links">
     <a href="/#how">How it works</a>

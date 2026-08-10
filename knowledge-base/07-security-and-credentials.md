@@ -11,7 +11,7 @@ browser runs on the user's own machine rather than ours.
 |---|---|---|
 | Target-system session | The user's own Chrome | That machine only |
 | Saved sign-ins (optional) | browser-node, encrypted at rest | That machine only |
-| Understudy account passwords | platform DB, PBKDF2-SHA256 240k | Hashed, never recoverable |
+| RiskGPT Automations account passwords | platform DB, PBKDF2-SHA256 240k | Hashed, never recoverable |
 | Recipes | platform DB + local YAML | Contain **no** secrets by design |
 
 browser-node binds to `127.0.0.1` only. It holds a live authenticated browser;
@@ -72,7 +72,7 @@ at `/admin/audit.csv`.
 > Everything referenced here is a local development credential. Rotate or delete
 > all of them before any real deployment.
 
-### Understudy platform — master account
+### RiskGPT Automations platform — master account
 
 | | |
 |---|---|

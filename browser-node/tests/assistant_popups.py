@@ -91,7 +91,7 @@ CASES = [
         "url": "https://the-internet.herokuapp.com/javascript_alerts",
         "note": "native prompt() — a dialog that wants text typed back",
         "goal": ("Click the button that triggers a JS Prompt, enter the text "
-                 "Understudy, and tell me what the result message says."),
+                 "RiskGPT Automations, and tell me what the result message says."),
         "expect": lambda r: "understudy" in haystack(r),
         "expect_note": "answered the prompt",
     },

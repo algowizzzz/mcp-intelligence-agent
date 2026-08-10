@@ -1,4 +1,4 @@
-/* Understudy — design system.
+/* RiskGPT Automations — design system.
    One accent, a tight neutral ramp, and a type scale that stays readable in a
    dense table. Enterprise tools are read far more than they are admired. */
 
@@ -11,9 +11,20 @@
   --line-2:     #cbd5e1;
   --bg:         #f6f8fb;
   --card:       #ffffff;
-  --accent:     #4338ca;
-  --accent-2:   #6366f1;
-  --accent-bg:  #eef2ff;
+  /* BMO blue. Every button, link, tab, chip, focus ring and chat bubble reads
+     from these three, so the palette is one edit — swap in the exact values
+     from the brand portal here and nothing else needs touching. */
+  --accent:     #0079c1;   /* buttons, links, focus */
+  --accent-2:   #3d9bd6;   /* hover, secondary */
+  --accent-bg:  #e8f2fa;   /* tints, info notices */
+  --accent-dk:  #005f9a;   /* pressed / hover on a filled button */
+  --accent-mut: #a5cfe8;   /* a disabled filled button */
+  --accent-ln:  #bcdcf1;   /* the border on a tinted notice */
+  /* The left rail was slate and had no token at all, so it did not follow the
+     accent and had to be hunted down by hex. It has one now. */
+  --side:       #0f3e68;
+  --side-2:     #1a5387;   /* the row you are on, and hover */
+  --side-3:     #7fa8c9;   /* group labels, secondary text on navy */
   --good:       #047857;
   --good-bg:    #ecfdf5;
   --warn:       #b45309;
@@ -41,31 +52,37 @@ code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-
 /* ── app shell ───────────────────────────────────────────────────────────── */
 .shell { display: flex; min-height: 100vh; }
 .side {
-  width: 232px; flex: 0 0 232px; background: #0f172a; color: #cbd5e1;
+  width: 232px; flex: 0 0 232px; background: var(--side); color: #d3e3ef;
   display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh;
 }
 .brand { padding: 18px 20px 14px; display: flex; align-items: center; gap: 9px; }
 .brand-mark {
   width: 26px; height: 26px; border-radius: 7px; flex: 0 0 26px;
-  background: linear-gradient(135deg, var(--accent-2), #a855f7);
+  background: var(--accent);
   display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 14px;
 }
-.brand-name { color: #fff; font-weight: 650; font-size: 15px; letter-spacing: -.01em; }
+/* "RiskGPT Automations" does not fit a 232px rail on one line. Two lines, with
+   the product word carrying the weight and the category quiet beneath it. */
+.brand-name { color: #fff; font-weight: 650; font-size: 15px; letter-spacing: -.01em;
+              line-height: 1.15; }
+.brand-name small { display: block; font-size: 10.5px; font-weight: 500;
+                    letter-spacing: .04em; text-transform: uppercase;
+                    color: currentColor; opacity: .6; margin-top: 1px; }
 .side nav { padding: 6px 10px; flex: 1; }
 .side nav a {
   display: flex; align-items: center; gap: 10px; padding: 8px 11px; border-radius: 8px;
-  color: #cbd5e1; font-size: 13.5px; margin-bottom: 2px; text-decoration: none;
+  color: #d3e3ef; font-size: 13.5px; margin-bottom: 2px; text-decoration: none;
 }
-.side nav a:hover { background: #1e293b; color: #fff; text-decoration: none; }
-.side nav a.on { background: #1e293b; color: #fff; font-weight: 600; }
+.side nav a:hover { background: var(--side-2); color: #fff; text-decoration: none; }
+.side nav a.on { background: var(--side-2); color: #fff; font-weight: 600; }
 .side nav .group { font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em;
-  color: #64748b; padding: 14px 11px 5px; font-weight: 650; }
-.side-foot { padding: 12px 14px; border-top: 1px solid #1e293b; font-size: 12.5px; }
+  color: var(--side-3); padding: 14px 11px 5px; font-weight: 650; }
+.side-foot { padding: 12px 14px; border-top: 1px solid var(--side-2); font-size: 12.5px; }
 .side-foot .who { color: #fff; font-weight: 600; }
-.side-foot .role { color: #64748b; font-size: 11.5px; text-transform: capitalize; }
+.side-foot .role { color: var(--side-3); font-size: 11.5px; text-transform: capitalize; }
 .side-foot form { margin-top: 8px; }
 .side-foot button {
-  background: none; border: 0; color: #94a3b8; font-size: 12px; cursor: pointer; padding: 0;
+  background: none; border: 0; color: var(--side-3); font-size: 12px; cursor: pointer; padding: 0;
 }
 .side-foot button:hover { color: #fff; }
 
@@ -122,8 +139,8 @@ code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-
 }
 .btn:hover { text-decoration: none; }
 .btn-primary { background: var(--accent); color: #fff; }
-.btn-primary:hover { background: #3730a3; }
-.btn-primary:disabled { background: #a5b4fc; cursor: not-allowed; }
+.btn-primary:hover { background: var(--accent-dk); }
+.btn-primary:disabled { background: var(--accent-mut); cursor: not-allowed; }
 .btn-ghost { border-color: var(--line-2); }
 .btn-ghost:hover { background: #f8fafc; }
 .btn-sm { padding: 5px 10px; font-size: 12.5px; }
@@ -174,7 +191,7 @@ tbody tr:hover { background: #fbfcfe; }
 .n-good { background: var(--good-bg); border: 1px solid #a7f3d0; color: #065f46; }
 .n-warn { background: var(--warn-bg); border: 1px solid #fde68a; color: #92400e; }
 .n-bad  { background: var(--bad-bg);  border: 1px solid #fecaca; color: #991b1b; }
-.n-info { background: var(--accent-bg); border: 1px solid #c7d2fe; color: #3730a3; }
+.n-info { background: var(--accent-bg); border: 1px solid var(--accent-ln); color: var(--accent-dk); }
 .dot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 8px; margin-top: 5px; }
 
 /* ── catalog ─────────────────────────────────────────────────────────────── */
@@ -213,7 +230,7 @@ tbody tr:hover { background: #fbfcfe; }
 .wk { display: flex; flex-direction: column; gap: 7px; }
 .wk-row { display: grid; grid-template-columns: 38px 1fr 42px; align-items: center; gap: 10px;
   font-size: 12.5px; }
-.wk-bar { height: 8px; background: #eef2ff; border-radius: 4px; overflow: hidden; }
+.wk-bar { height: 8px; background: var(--accent-bg); border-radius: 4px; overflow: hidden; }
 .wk-bar > i { display: block; height: 100%; background: var(--accent-2); }
 
 /* ── tabs ────────────────────────────────────────────────────────────────── */

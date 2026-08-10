@@ -1,4 +1,4 @@
-# Understudy platform — the web app users log in to.
+# RiskGPT Automations platform — the web app users log in to.
 # Execution lives in ../browser-node (separate process, see REQ-19 C-1).
 fastapi>=0.110
 uvicorn[standard]>=0.27

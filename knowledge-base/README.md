@@ -1,9 +1,9 @@
-# Understudy — knowledge base
+# RiskGPT Automations — knowledge base
 
 Everything a developer or a coding agent needs to work on this codebase without
 reading all of it first.
 
-Understudy automates the internal admin systems a team fills in by hand. It drives
+RiskGPT Automations automates the internal admin systems a team fills in by hand. It drives
 **the user's own browser, under their own login**, so it works on systems with no
 API, behind SSO and MFA, without anyone handing over a password.
 

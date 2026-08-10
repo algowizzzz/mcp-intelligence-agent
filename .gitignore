@@ -96,7 +96,7 @@ stats_calculator.py
 BMO_Q4_2025_Summary.xlsx
 .env.production
 
-# Understudy runtime state — regenerated, never source
+# RiskGPT Automations runtime state — regenerated, never source
 # The databases and evidence screenshots ARE the product's records, but they are
 # per-machine: browser-node holds credentials encrypted to the local machine key,
 # and the platform database is that install's own history. Neither belongs in git.

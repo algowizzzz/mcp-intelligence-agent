@@ -123,7 +123,7 @@ into.
 ## Gotchas that have cost time
 
 - **`localhost:8080` is not this app** if Docker holds that port. macOS resolves
-  `localhost` to IPv6 first; Understudy binds IPv4 `127.0.0.1` only. **Always use
+  `localhost` to IPv6 first; RiskGPT Automations binds IPv4 `127.0.0.1` only. **Always use
   `127.0.0.1`.**
 - **Restarting the demo SaaS drops its sessions.** Every recipe then halts with
   "You are signed out of the target system". Sign the Data Entry Browser back in
@@ -133,7 +133,7 @@ into.
 
 ## What is not built yet
 
-- No SSO/SCIM for Understudy's own login
+- No SSO/SCIM for RiskGPT Automations's own login
 - No self-healing recipes when a page changes
 - No retention/pruning policy for evidence
 - No password-change screen

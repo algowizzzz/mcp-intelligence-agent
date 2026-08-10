@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}{{ product }}{% endblock %}</title>
 <link rel="stylesheet" href="/static/app.css?v={{ asset_version }}">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%236366f1'/><text x='16' y='23' font-size='19' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'>U</text></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230079c1'/><text x='16' y='23' font-size='19' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'>R</text></svg>">
 </head>
 <body>
 <div class="shell">
   <aside class="side">
     <div class="brand">
-      <div class="brand-mark">U</div>
-      <div class="brand-name">{{ product }}</div>
+      <div class="brand-mark">R</div>
+      <div class="brand-name">{{ product_mark }}{% if product_kind %}<small>{{ product_kind }}</small>{% endif %}</div>
     </div>
     <nav>
       <button id="navtoggle" type="button" title="Collapse the menu"

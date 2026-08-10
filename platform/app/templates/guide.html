@@ -3,7 +3,7 @@
 
 {% block body %}
 <div class="page-head">
-  <div><h1>How Understudy works</h1>
+  <div><h1>How {{ product }} works</h1>
     <div class="sub">The same explanation you read before signing up — kept here,
       because it is the bit people need again on day three.</div></div>
   <a class="btn btn-primary" href="/catalog">Browse automations</a>
@@ -21,7 +21,7 @@
 <div class="card card-pad" style="margin-bottom:18px">
   <h2 style="margin-top:0">It runs in your browser, not ours</h2>
   <p style="color:var(--ink-2); max-width:70ch">
-    Understudy does the typing in the browser already open on your machine, in the
+    {{ product }} does the typing in the browser already open on your machine, in the
     session you already signed in to. That is why it works on systems with no API,
     behind single sign-on, behind multi-factor — and why nobody has to hand over a
     password for it to work.

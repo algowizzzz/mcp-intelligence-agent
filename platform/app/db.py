@@ -1,5 +1,5 @@
 """
-Understudy — schema and data access (REQ-20 §4).
+RiskGPT Automations — schema and data access (REQ-20 §4).
 
 SQLite because the platform is single-tenant-per-install and deployed inside the
 customer's network. Every table carries org_id so a hosted multi-tenant build is a
