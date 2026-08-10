@@ -22,12 +22,15 @@ config change and not a code change.
 from __future__ import annotations
 
 import asyncio
+import logging
 import os
 import platform
 import shutil
 import tempfile
 from pathlib import Path
 from typing import Optional
+
+logger = logging.getLogger("browser-node.speech")
 
 STT_DIR = Path(__file__).resolve().parent.parent / "stt"
 
@@ -122,7 +125,17 @@ async def transcribe(audio: bytes, suffix: str = ".webm") -> str:
     if not shutil.which("ffmpeg"):
         raise SpeechUnavailable("ffmpeg is needed to convert the recording and isn't installed.")
     if not audio:
-        raise SpeechUnavailable("the recording was empty")
+        raise SpeechUnavailable(
+            "I didn't hear anything — press Speak, say your sentence, then press "
+            "Stop.")
+    if len(audio) < 1200:
+        # MediaRecorder emits a header-only blob if it is stopped before the
+        # first chunk lands, which happens if you tap Speak and Stop quickly, or
+        # stop while the permission prompt is still up. ffmpeg's complaint about
+        # that is unreadable; this is not.
+        raise SpeechUnavailable(
+            "That recording was too short to make out — hold on a moment after "
+            "pressing Speak, then talk.")
     if len(audio) > MAX_AUDIO_BYTES:
         raise SpeechUnavailable("that recording is too long — keep it under a minute or so")
 
@@ -136,9 +149,13 @@ async def transcribe(audio: bytes, suffix: str = ".webm") -> str:
              "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le",
              "-t", str(MAX_SECONDS), str(wav)], timeout=60)
         if code != 0 or not wav.exists():
-            raise SpeechUnavailable(
-                f"could not read that recording ({err.strip().splitlines()[-1][:90]})"
-                if err.strip() else "could not read that recording")
+            # Log the REASON, never the words. The first live failure of this
+            # feature produced a bare "503" in the access log and nothing else,
+            # which left no way to tell a short recording from a broken codec.
+            detail = err.strip().splitlines()[-1][:120] if err.strip() else "no detail"
+            logger.warning("transcribe: ffmpeg failed on %d bytes — %s",
+                           len(audio), detail)
+            raise SpeechUnavailable(f"could not read that recording ({detail[:90]})")
 
         # -nt drops timestamps: we want a sentence to put in a text box, not a
         # subtitle file. -np drops the progress spinner from stdout.
@@ -146,9 +163,10 @@ async def transcribe(audio: bytes, suffix: str = ".webm") -> str:
             [binary, "-m", str(model), "-f", str(wav), "-nt", "-np",
              "-t", str(max(2, (os.cpu_count() or 4) - 2))], timeout=120)
         if code != 0:
-            raise SpeechUnavailable(
-                f"transcription failed ({err.strip().splitlines()[-1][:90]})"
-                if err.strip() else "transcription failed")
+            detail = err.strip().splitlines()[-1][:120] if err.strip() else "no detail"
+            logger.warning("transcribe: whisper failed on %d bytes — %s",
+                           len(audio), detail)
+            raise SpeechUnavailable(f"transcription failed ({detail[:90]})")
 
     return _tidy(out)
 

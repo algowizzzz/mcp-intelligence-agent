@@ -504,6 +504,14 @@ async function livePass() {
 async function transcribe() {
   (stream ? stream.getTracks() : []).forEach(t => t.stop());
   stream = null;
+  // Nothing captured at all — usually Speak and Stop pressed in quick
+  // succession, or Stop hit while the permission prompt was still up. Say so
+  // here rather than sending an empty blob and rendering a 503.
+  if (!chunks.length) {
+    micState('Speak', '');
+    fail("I didn't catch anything. Press Speak, wait a beat, then talk — and press Stop when you're done.");
+    return;
+  }
   micState('Transcribing…', 'busy');
   const blob = new Blob(chunks, {type: (recorder && recorder.mimeType) || 'audio/webm'});
   const body = new FormData();

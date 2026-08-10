@@ -90,6 +90,36 @@ adds to what you had typed rather than eating it.
 first, clusters accumulate, and ffmpeg decodes what is there and complains about
 the rest on stderr with a zero exit code. S-8 exists so that stays true.
 
+## When it does not hear you
+
+The first live use of this feature failed, and the log said `503` and nothing
+else — no size, no reason, no way to tell a short recording from a broken codec.
+Chasing that turned up something worse: **no application log line had ever
+reached the log file at all.** `logging.basicConfig` runs when this module is
+imported, uvicorn has already installed handlers by then, and basicConfig
+quietly does nothing when handlers exist. Every `logger.info` in browser-node
+had been going nowhere since the beginning. `force=True` fixes it; access logs
+are unaffected because uvicorn's own loggers do not propagate to root.
+
+Now a rejected recording says why, with its size, and never with its words:
+
+```
+WARNING | browser-node | transcribe: 600 bytes rejected — That recording was
+         too short to make out — hold on a moment after pressing Speak, then talk.
+WARNING | browser-node | transcribe: 0 bytes rejected — I didn't hear anything.
+```
+
+The two failures worth naming, because between them they are almost every one:
+
+- **Nothing captured.** Speak and Stop pressed in quick succession, or Stop hit
+  while the permission prompt was still up. The page now catches this before it
+  sends anything.
+- **A header-only blob.** MediaRecorder emits one if it is stopped before the
+  first 900 ms chunk lands. ffmpeg's complaint about that is unreadable, so it
+  is caught by size and answered in plain words.
+
+Neither applies to partials, which stay silent by design.
+
 ## Where it runs, and why that matters
 
 **browser-node, on the user's machine. Never the platform.**

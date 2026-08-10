@@ -35,7 +35,14 @@ from . import credentials, jobs, recipes, recorder, speech
 from .runner import BrowserPool, RecipeHalt, close_kept_pages, run_recipe
 
 logging.basicConfig(level=logging.INFO,
-                    format="%(asctime)s | %(levelname)-7s | %(name)s | %(message)s")
+                    format="%(asctime)s | %(levelname)-7s | %(name)s | %(message)s", force=True)
+
+# force=True because uvicorn configures logging before it imports this module,
+# so basicConfig finds handlers already installed and does nothing at all. The
+# result was that no application log line had EVER reached the log file — the
+# first live failure of dictation left a bare "503" in the access log and not
+# one word about why. Access logs keep working; uvicorn's own loggers do not
+# propagate to root.
 logger = logging.getLogger("browser-node")
 
 CDP_URL = os.getenv("BROWSER_NODE_CDP_URL", "http://127.0.0.1:9222")
@@ -369,6 +376,11 @@ async def transcribe(audio: UploadFile = File(...),
     try:
         text = await speech.transcribe(data, suffix)
     except speech.SpeechUnavailable as exc:
+        # One line per real failure, with the size and the reason and never the
+        # words. The first live use of this feature failed and left nothing in
+        # the log but "503", which is how you end up guessing at your own bug.
+        if not live:
+            logger.warning("transcribe: %d bytes rejected — %s", len(data), exc)
         # A partial is a snapshot of someone mid-sentence. Half of them arrive
         # before there is a decodable frame, and an error banner that flickers
         # while you are still talking is worse than showing nothing yet.
