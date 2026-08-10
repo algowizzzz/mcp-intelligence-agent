@@ -43,6 +43,53 @@ comes back as "Nadi Aratman". That is the expected trade and it is why the text
 is editable before it is sent. `WHISPER_MODEL` points at `base.en` (57 MB) if
 that is worth the disk to you; nothing in the code changes.
 
+## Live, while you speak
+
+The words appear as you say them. It is worth being clear about how, because it
+is not streaming in the usual sense.
+
+`MediaRecorder` emits a chunk every **900 ms**. On each one, the *entire*
+recording so far goes back through whisper and the box is rewritten. There is no
+sliding window and no partial-decoder state.
+
+That sounds wasteful and is not — each pass costs about 0.4 s — and it buys two
+things a true streaming recogniser of this size cannot:
+
+- **Punctuation**, which was the reason for choosing whisper at all.
+- **Hindsight.** A later pass hears the same audio with more context around it
+  and corrects itself. Watch the digits:
+
+```
+ 20%   Open the Acme billing invoice.
+ 35%   Open the Acme Billing Invoices page.
+ 50%   Open the Acme Billing Invoices page. Find the invoice for reference
+ 70%   Open the Acme Billing Invoices page. Find the invoice for reference 4072.
+ 85%   ... find the invoice for reference 4072, and tell me the total
+100%   ... reference 4072, and tell me the total amount and the due date.
+```
+
+The text does not merely lengthen, it **improves** — an earlier pass heard
+"reference 4000" and a later one fixed it. Appending partials would have frozen
+that mistake in place.
+
+Three rules keep it honest:
+
+- **Never queue.** If whisper is still reading the last snapshot, skip this one.
+  The next chunk is 900 ms away and will be a better snapshot anyway.
+- **Drop stale answers.** Each pass carries a sequence number; one that lands
+  after a newer one is discarded rather than allowed to rewind the text.
+- **A failed partial is silent.** Half of them arrive before there is a
+  decodable frame. An error banner flickering while you are still talking is
+  worse than showing nothing yet, so `/api/transcribe?partial=1` returns empty
+  text rather than a 503.
+
+`baseText` is whatever was in the box when the microphone opened, so dictation
+adds to what you had typed rather than eating it.
+
+**This depends on a truncated webm being readable.** It is: headers arrive
+first, clusters accumulate, and ffmpeg decodes what is there and complains about
+the rest on stderr with a zero exit code. S-8 exists so that stays true.
+
 ## Where it runs, and why that matters
 
 **browser-node, on the user's machine. Never the platform.**
@@ -98,7 +145,7 @@ more. Bracketed markers like `[BLANK_AUDIO]` go the same way.
 
 ## Tested
 
-`browser-node/tests/speech.py` — 7 assertions, no mocks anywhere. Each case
+`browser-node/tests/speech.py` — 11 assertions, no mocks anywhere. Each case
 synthesises real audio with the system voice, encodes it exactly as the browser
 would, and pushes it through the same path the button uses:
 
@@ -111,6 +158,10 @@ would, and pushes it through the same path the button uses:
 | S-5 | numbers come back as numerals |
 | S-6 | silence yields nothing at all — not "you" |
 | S-7 | an oversized recording is refused up front |
+| S-8 | every partial of a growing recording transcribes |
+| S-9 | the text grows as the audio does |
+| S-10 | the finished pass has the digits right |
+| S-11 | the slowest partial fits inside the 900 ms chunk interval |
 
 macOS only, because `say` is what makes the audio; elsewhere it SKIPs rather
 than fails.

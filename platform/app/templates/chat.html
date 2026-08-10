@@ -442,6 +442,18 @@ function micState(word, cls) {
   } catch (e) { /* browser-node not up — no microphone, no complaint */ }
 })();
 
+// Live transcription, by re-reading the whole recording rather than streaming
+// it. Every chunk that arrives, the accumulated audio goes back through whisper
+// and the box is rewritten. It sounds wasteful and is not: a growing clip takes
+// about 0.4s each pass, and it buys two things a true streaming recogniser
+// cannot give you at this size. Punctuation, and hindsight — a later pass hears
+// "reference 4000" again with more context and corrects it to "4072", so the
+// text improves as you speak rather than merely lengthening.
+//
+// baseText is whatever was in the box before the microphone opened, so dictating
+// adds to what you had typed instead of eating it.
+let baseText = '', inFlight = false, seq = 0;
+
 async function startTalking() {
   try {
     stream = await navigator.mediaDevices.getUserMedia({audio: true});
@@ -453,11 +465,40 @@ async function startTalking() {
     ? 'audio/webm;codecs=opus' : '';
   recorder = kind ? new MediaRecorder(stream, {mimeType: kind}) : new MediaRecorder(stream);
   chunks = [];
-  recorder.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+  baseText = box.value.trim() ? box.value.replace(/\s*$/, ' ') : '';
+  seq = 0;
+  recorder.ondataavailable = (e) => {
+    if (e.data && e.data.size) chunks.push(e.data);
+    livePass();                       // every chunk, take another look
+  };
   recorder.onstop = transcribe;
-  recorder.start();
+  // 900ms is a compromise. Shorter and the passes queue behind each other;
+  // longer and the words arrive in visible lumps rather than flowing.
+  recorder.start(900);
   micState('Stop', 'rec');
   mic.prepend(Object.assign(document.createElement('span'), {className: 'blip'}));
+}
+
+async function livePass() {
+  // Never queue. If whisper is still reading the last snapshot, this one is
+  // already stale — the next chunk is 900ms away and will be better anyway.
+  if (inFlight || !chunks.length || !recorder || recorder.state !== 'recording') return;
+  inFlight = true;
+  const mine = ++seq;
+  try {
+    const body = new FormData();
+    body.append('audio', new Blob(chunks, {type: recorder.mimeType || 'audio/webm'}),
+                'clip.webm');
+    body.append('partial', '1');
+    const d = await (await fetch(NODE + '/api/transcribe', {method: 'POST', body: body})).json();
+    // A slow pass that lands after a newer one would rewind the text. Drop it.
+    if (mine === seq && d.ok && d.text && recorder && recorder.state === 'recording') {
+      box.value = baseText + d.text;
+      grow();
+      box.scrollTop = box.scrollHeight;
+    }
+  } catch (e) { /* a dropped pass costs nothing — another is 900ms away */ }
+  inFlight = false;
 }
 
 async function transcribe() {
@@ -474,9 +515,9 @@ async function transcribe() {
     else if (!d.text) { fail("I didn't catch anything — try again a bit closer to the mic."); }
     else {
       clearProblem();
-      // Append rather than replace: dictating a second sentence should add to
-      // what is there, the way talking does.
-      box.value = box.value.trim() ? box.value.replace(/\s*$/, ' ') + d.text : d.text;
+      // Rewrite from the text that was there before the mic opened. Appending
+      // instead would duplicate everything the live passes already put in.
+      box.value = baseText + d.text;
       grow();
       box.focus();
       box.setSelectionRange(box.value.length, box.value.length);

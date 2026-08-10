@@ -108,6 +108,30 @@ async def main() -> int:
         record("S-6", heard == "",
                f"silence yields nothing at all: {heard[:40]!r}")
 
+        # Live dictation works by re-reading a GROWING recording, so a partial
+        # webm — headers plus however many clusters have arrived — has to decode
+        # and transcribe. If that ever stops being true the box goes silent
+        # while somebody is mid-sentence and looks broken.
+        clip = speak("Open the Acme billing invoices page, find the invoice for "
+                     "reference 4 0 7 2, and tell me the total amount and the "
+                     "due date.", folder / "long.webm")
+        growing, slowest = [], 0.0
+        for fraction in (0.20, 0.50, 0.80, 1.0):
+            started = time.time()
+            growing.append(await speech.transcribe(clip[: int(len(clip) * fraction)],
+                                                   ".webm"))
+            slowest = max(slowest, time.time() - started)
+        record("S-8", all(growing), f"every partial transcribed: {len(growing)} of 4")
+        record("S-9", len(growing[-1]) > len(growing[0]),
+               f"the text grows as the audio does: {len(growing[0])} -> {len(growing[-1])} chars")
+        # The point of re-reading rather than appending: a later pass hears the
+        # same audio with more context and fixes what it got wrong. The digits
+        # are where that shows.
+        record("S-10", "4072" in growing[-1],
+               f"the finished pass has the number right: {growing[-1][-46:]!r}")
+        record("S-11", slowest < 1.0,
+               f"slowest partial {slowest:.2f}s — inside the 900ms chunk interval")
+
         # An oversized recording is refused rather than left to run for minutes.
         try:
             await speech.transcribe(b"x" * (speech.MAX_AUDIO_BYTES + 1), ".webm")

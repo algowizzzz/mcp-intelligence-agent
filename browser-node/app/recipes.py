@@ -8,12 +8,24 @@ programmer.
 """
 from __future__ import annotations
 
+import os
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 import yaml
 
+# The catalogue that ships with the product. Read-only at runtime: these files are
+# source, and are reviewed like source.
 RECIPES_DIR = Path(__file__).resolve().parent.parent / "recipes"
+
+# Recipes that arrive at runtime — recorded in the browser, or uploaded — are this
+# install's own state, so they are written beside the database rather than into the
+# shipped catalogue. Writing them in place meant a recording overwrote the source
+# file: every flywheel run rewrote record_supplier_payment.yaml's example values
+# with that run's random tag (SUP-KYTG-1 -> SUP-ME4D-1), so the file showed as
+# modified forever and a real edit was indistinguishable from test residue.
+WRITE_DIR = Path(os.getenv("BROWSER_NODE_RECIPES_DIR")
+                 or Path(__file__).resolve().parent.parent / "data" / "recipes")
 
 # Step verbs the runner understands. Anything else is a load-time error, so a
 # typo surfaces when the recipe is saved rather than half way through row 47.
@@ -84,15 +96,37 @@ def _validate(recipe: Dict[str, Any], source: str) -> Dict[str, Any]:
     return recipe
 
 
+def _search_dirs() -> List[Path]:
+    """Shipped catalogue first, this install's own recipes second.
+
+    Order is load order, and the later one wins, so a recorded or uploaded recipe
+    shadows a shipped one of the same id without the shipped file being touched.
+    """
+    return [RECIPES_DIR, WRITE_DIR]
+
+
 def load_all() -> Dict[str, Dict[str, Any]]:
     out: Dict[str, Dict[str, Any]] = {}
-    if not RECIPES_DIR.is_dir():
-        return out
-    for path in sorted(RECIPES_DIR.glob("*.y*ml")):
-        raw = yaml.safe_load(path.read_text()) or {}
-        recipe = _validate(raw, path.name)
-        out[recipe["id"]] = recipe
+    for directory in _search_dirs():
+        if not directory.is_dir():
+            continue
+        for path in sorted(directory.glob("*.y*ml")):
+            raw = yaml.safe_load(path.read_text()) or {}
+            recipe = _validate(raw, path.name)
+            out[recipe["id"]] = recipe
     return out
+
+
+def source_path(recipe_id: str) -> Optional[Path]:
+    """The file a recipe id currently resolves to, or None if it is not installed.
+
+    Checked in reverse load order so this names the file load_all() actually used.
+    """
+    for directory in reversed(_search_dirs()):
+        path = directory / f"{recipe_id}.yaml"
+        if path.exists():
+            return path
+    return None
 
 
 def get(recipe_id: str) -> Dict[str, Any]:

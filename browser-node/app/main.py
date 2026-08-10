@@ -355,7 +355,8 @@ async def speech_status() -> JSONResponse:
 
 
 @app.post("/api/transcribe")
-async def transcribe(audio: UploadFile = File(...)) -> JSONResponse:
+async def transcribe(audio: UploadFile = File(...),
+                     partial: str = Form("")) -> JSONResponse:
     """Spoken audio in, text out — on this machine, and no further.
 
     Nothing is written to disk beyond a temp file that dies with the request,
@@ -364,11 +365,17 @@ async def transcribe(audio: UploadFile = File(...)) -> JSONResponse:
     """
     data = await audio.read()
     suffix = Path(audio.filename or "clip.webm").suffix or ".webm"
+    live = partial in ("1", "true", "yes")
     try:
         text = await speech.transcribe(data, suffix)
     except speech.SpeechUnavailable as exc:
+        # A partial is a snapshot of someone mid-sentence. Half of them arrive
+        # before there is a decodable frame, and an error banner that flickers
+        # while you are still talking is worse than showing nothing yet.
+        if live:
+            return JSONResponse({"ok": True, "text": "", "partial": True})
         return JSONResponse({"ok": False, "message": str(exc)}, status_code=503)
-    return JSONResponse({"ok": True, "text": text})
+    return JSONResponse({"ok": True, "text": text, "partial": live})
 
 
 @app.post("/api/chat/{chat_id}/close")
