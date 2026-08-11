@@ -219,9 +219,3 @@ def list_batches(limit: int = 25) -> List[Dict[str, Any]]:
         return [dict(r) for r in cur.fetchall()]
 
 
-def row_inputs(batch_id: str, row_key: str) -> Dict[str, Any]:
-    with _lock, _connect() as conn:
-        r = conn.execute(
-            "SELECT inputs FROM batch_rows WHERE batch_id=? AND row_key=?",
-            (batch_id, row_key)).fetchone()
-        return json.loads(r["inputs"]) if r else {}

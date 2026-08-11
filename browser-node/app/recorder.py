@@ -18,7 +18,7 @@ visible label survives a redesign that an nth-child path will not.
 from __future__ import annotations
 
 import re
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
 # Injected into the page under recording. Kept dependency-free and defensive: it
 # runs inside someone's real, signed-in application and must never break it.

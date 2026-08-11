@@ -562,19 +562,13 @@ class DeepSeekPlanner:
                             "ref": {"type": "integer",
                                     "description": "Element ref from the current page"},
                             "text": {"type": "string", "description": "Text to type"},
-                        "key": {"type": "string",
-                                "description": "For press: Enter, Escape or Tab"},
-                    "key": {"type": "string",
-                            "description": "For press: Enter, Escape or Tab"},
+                            "key": {"type": "string",
+                                    "description": "For press: Enter, Escape or Tab"},
                             "prompt_answer": {
                                 "type": "string",
                                 "description": ("If this click may raise a pop-up that "
                                                 "asks you to type something, the answer "
                                                 "to give it.")},
-                        "prompt_answer": {
-                            "type": "string",
-                            "description": ("If this click may raise a pop-up that asks "
-                                            "you to type something, the answer to give it.")},
                             "value": {"type": "string", "description": "Option to select"},
                             "url": {"type": "string", "description": "URL for goto"},
                             "note": {"type": "string",

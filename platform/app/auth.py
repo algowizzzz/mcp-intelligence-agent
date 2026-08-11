@@ -129,17 +129,6 @@ def require_permission(user: Dict[str, Any], automation_id: str, verb: str) -> N
         raise HTTPException(
             status_code=403,
             detail=f"You do not have permission to {verb} this automation.")
-
-
-def visible_automations(user: Dict[str, Any]) -> str:
-    """SQL fragment + params helper: admins see everything in the org, members see
-    only what they have been granted."""
-    if is_admin(user):
-        return ""
-    return (" AND a.id IN (SELECT automation_id FROM grants WHERE user_id = :uid"
-            " AND can_run = 1)")
-
-
 def client_ip(request: Request) -> str:
     fwd = request.headers.get("x-forwarded-for", "")
     if fwd:

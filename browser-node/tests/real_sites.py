@@ -14,10 +14,9 @@ Run:  .venv/bin/python tests/real_sites.py
 from __future__ import annotations
 
 import asyncio
-import json
 import sys
 from pathlib import Path
-from typing import Any, Callable, Dict, List
+from typing import Any, Dict, List
 
 import httpx
 from playwright.async_api import Page, async_playwright
