@@ -1,6 +1,6 @@
 # Testing — index
 
-**12 suites, 172 assertions.** Platform 92, browser-node 80.
+**12 suites, 176 assertions.** Platform 92, browser-node 84.
 
 Every suite is integration or end-to-end: driven through the real HTTP surface or
 a real browser against a real page. There are no unit tests, deliberately — the
@@ -31,7 +31,7 @@ was passing while the thing it tested was broken. See
 | `browser-node/tests/assistant_popups.py` | [assistant-popups.md](assistant-popups.md) | 10 | Overlays, native dialogs, modals, frames |
 | `browser-node/tests/chat_journeys.py` | [chat-journeys.md](chat-journeys.md) | 9 | Whole jobs, in conversation, on real sites |
 | `browser-node/tests/recorder_build.py` | [bugs-found.md](bugs-found.md) | 6 | What the recorder turns a click into |
-| `browser-node/tests/speech.py` | [../12-dictation.md](../12-dictation.md) | 11 | Dictation and live partials, on speech this suite generates itself |
+| `browser-node/tests/speech.py` | [../11-dictation.md](../11-dictation.md) | 11 | Dictation and live partials, on speech this suite generates itself |
 
 Also: [known-issues.md](known-issues.md) — what is currently failing or flaky,
 and why. [bugs-found.md](bugs-found.md) — the defects testing actually caught,
@@ -55,6 +55,8 @@ export ASSISTANT_ENV_FILE=/Users/saadahmed/Desktop/openoffice/.env
 .venv/bin/python tests/assistant_real_sites.py
 .venv/bin/python tests/assistant_popups.py
 .venv/bin/python tests/chat_journeys.py
+.venv/bin/python tests/recorder_build.py     # no browser, no key
+.venv/bin/python tests/speech.py             # macOS only (uses `say`)
 ```
 
 Only `assistant_loop` runs without a model key — it uses a scripted planner, on

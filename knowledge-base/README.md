@@ -21,6 +21,7 @@ API, behind SSO and MFA, without anyone handing over a password.
 | 8 | [Testing](08-testing.md) | How testing works here — then [testing/](testing/) for every suite in detail |
 | 9 | [Operations](09-operations.md) | Ports, running locally, Postgres migration path |
 | 10 | [Decisions](10-decisions.md) | Why things are the way they are, and what was tried and rejected |
+| 11 | [Dictation](11-dictation.md) | Talking instead of typing — whisper.cpp, 31 MB, on this machine only |
 
 Plus **[testing/](testing/)** — one document per suite: what it proves, what it
 caught, and what is currently failing. Start at
@@ -48,18 +49,21 @@ is what you came for.
 platform/          the web app          → app/main.py is the whole routing surface
   app/db.py        schema + migrations
   app/versions.py  immutable version history + plain-English recipe rendering
-  tests/           5 suites, 81 tests   → tests/run_suite.py runs them all
+  tests/           5 suites, 92 assertions → tests/run_suite.py runs them all
 
 browser-node/      the machine-local service
   app/runner.py    executes a recipe, step by step
   app/recorder.py  captures a human doing it once → a recipe
   app/assistant.py the free-flow AI loop
+  app/conversation.py  one chat session, one tab, kept between messages
+  app/speech.py    dictation — whisper.cpp, machine-local
   app/recipes.py   recipe loading + validation (data, not code)
   app/credentials.py  machine-local sign-ins, encrypted, never sent anywhere
   recipes/*.yaml   the automations themselves
+  stt/             whisper binary + 31 MB model, committed on purpose
   sample_data/     curated demo CSVs (clean, duplicate, and broken rows)
   scripts/assist.py   drive the free-flow assistant from the command line
-  tests/           4 suites, 56 tests
+  tests/           7 suites, 84 assertions
 
 requirements/pending/REQ-19*, REQ-20*   the specs this was built from
 ```
@@ -74,4 +78,3 @@ requirements/pending/REQ-19*, REQ-20*   the specs this was built from
 3. **Nothing is deleted.** Automations retire; versions accumulate; the audit log
    is append-only.
 4. **The shared service never holds a target-system password.**
-- [12 — Dictation](12-dictation.md) — talk instead of typing; whisper.cpp, 31 MB, on this machine only

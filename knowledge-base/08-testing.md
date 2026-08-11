@@ -1,6 +1,6 @@
 # 8 — Testing
 
-**137 assertions across 9 suites.** Platform 81, browser-node 56.
+**176 assertions across 12 suites.** Platform 92, browser-node 84.
 
 > Per-suite detail — what each proves, what it caught, what is failing —
 > lives in **[testing/](testing/README.md)**. This page is the overview.
@@ -10,7 +10,7 @@ account of itself.** A test that asserts on what the harness reported, or on wha
 a model claimed it did, proves nothing. This has been got wrong here twice and
 caught both times — see "Test integrity" below.
 
-## Platform — 81 assertions
+## Platform — 92 assertions
 
 Run all five against throwaway databases:
 
@@ -24,14 +24,14 @@ cd platform && ../browser-node/.venv/bin/python tests/run_suite.py
 | `flywheel.py` | 11 | Record → review → publish → run the newly taught automation |
 | `approvals.py` | 13 | Separation of duties; a requester cannot approve their own run |
 | `schedules.py` | 10 | Recurring runs, no double entry across fires |
-| `authoring.py` | 23 | YAML upload, export, version history, retirement, sample files |
+| `authoring.py` | 34 | YAML upload, export, version history, retirement, sample files, chat tab |
 
 `run_suite.py` gives **each suite its own database and its own server**. Every
 suite claims the first account (registration is invite-only afterwards), so
 sharing one database means whichever runs second finds sign-up gone and fails for
 a reason that has nothing to do with the code under test.
 
-## browser-node — 56 tests
+## browser-node — 84 assertions
 
 ```bash
 cd browser-node
@@ -40,6 +40,9 @@ export ASSISTANT_ENV_FILE=/Users/saadahmed/Desktop/openoffice/.env
 .venv/bin/python tests/real_sites.py            # 17
 .venv/bin/python tests/assistant_real_sites.py  # 17
 .venv/bin/python tests/assistant_popups.py      # 10
+.venv/bin/python tests/chat_journeys.py         # 9
+.venv/bin/python tests/recorder_build.py        # 6  — no browser, no key
+.venv/bin/python tests/speech.py                # 11 — macOS only, uses `say`
 ```
 
 | Suite | Tests | Proves |
@@ -48,8 +51,15 @@ export ASSISTANT_ENV_FILE=/Users/saadahmed/Desktop/openoffice/.env
 | `real_sites.py` | 17 | The **recorder**, against real public sites, replayed with different values |
 | `assistant_real_sites.py` | 17 | The **live model** finishing real jobs, and being honest when it cannot |
 | `assistant_popups.py` | 10 | Overlays, native dialogs, modals, iframes |
+| `chat_journeys.py` | 9 | Whole jobs done in conversation, on real sites |
+| `recorder_build.py` | 6 | What the recorder turns a click into — no browser needed |
+| `speech.py` | 11 | Dictation and live partials, on speech it generates itself |
 
 Needs running: browser-node `:3003`, demo SaaS `:8900`, Chrome CDP `:9222`.
+Two exceptions worth knowing when you have neither a browser nor an API key:
+`recorder_build.py` needs nothing at all, and `assistant_loop.py` uses a scripted
+planner on purpose — the loop is the part most likely to have bugs, and it would
+be silly to be unable to test it just because no provider is configured.
 A third-party site being unreachable is recorded as **SKIP**, not FAIL — it says
 nothing about our code.
 
